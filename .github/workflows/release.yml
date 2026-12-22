@@ -42,7 +42,7 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
       # Publishing uses npm trusted publishing (OIDC), no NPM_TOKEN secret. Trusted publishing
       # must be configured for @ckui/core on npmjs.com after the first manual publish.
-      - uses: changesets/action@v2.1.2
+      - uses: changesets/action@v2.2.0
         with:
           version-script: npm run version-packages
           publish-script: ${{ steps.publishable.outputs.publish == 'true' && 'npm run release' || '' }}
