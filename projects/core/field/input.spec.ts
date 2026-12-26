@@ -4,7 +4,8 @@ import { userEvent } from 'vitest/browser';
 import { FieldHost, allRules, mount, query, settle } from '../testing/field-host';
 
 const LINE = 24;
-const PADDING = 14;
+/** 7px of padding above and below, plus 1px above and below over the borders of the box. */
+const PADDING = 16;
 
 const heightOf = (element: HTMLElement): number => element.getBoundingClientRect().height;
 
@@ -425,10 +426,11 @@ describe('CkInput', () => {
 
     it('adds the border to the height of a standalone textarea', async () => {
       const { fixture, textarea } = await textareaFor(area('minRows="2" maxRows="3"', false));
-      expect(heightOf(textarea)).toBe(2 * LINE + PADDING + 2);
+      // Its own 1px borders take the place of the box's.
+      expect(heightOf(textarea)).toBe(2 * LINE + PADDING);
       writeLines(textarea, 9);
       await settle(fixture);
-      expect(heightOf(textarea)).toBe(3 * LINE + PADDING + 2);
+      expect(heightOf(textarea)).toBe(3 * LINE + PADDING);
     });
 
     it('can be switched off and on again', async () => {
@@ -471,7 +473,7 @@ describe('CkInput', () => {
       );
       const input = query<HTMLInputElement>(root, 'input');
       expect(input.classList.contains('ck-input--autosize')).toBe(false);
-      expect(heightOf(input)).toBe(38);
+      expect(heightOf(input)).toBe(40);
     });
 
     it('survives being destroyed with a pending write', async () => {

@@ -14,6 +14,7 @@
     align-items: center;
     box-sizing: border-box;
     min-block-size: var(--_ck-switch-row);
+    min-inline-size: var(--ck-target-min);
     padding-block: var(--ck-space-1);
     color: var(--ck-color-fg);
     color-scheme: var(--ck-color-scheme);
@@ -140,14 +141,21 @@
     display: block;
   }
 
-  /* No text and no hint: the row is just the switch, not a full-width tap area. */
-  .ck-switch:not(:has(.ck-switch__body > :not(:empty))) {
+  /*
+   * No text and no hint: the row is just the switch, centred in the target width, not a full-width
+   * tap area. `:empty` covers the server render; the class also catches whitespace and empty wrappers.
+   */
+  .ck-switch:not(:has(.ck-switch__body > :not(:empty))),
+  .ck-switch.ck-switch--textless {
+    justify-content: center;
     inline-size: fit-content;
     max-inline-size: 100%;
   }
 
-  .ck-switch:not(:has(.ck-switch__body > :not(:empty))) .ck-switch__body {
+  .ck-switch:not(:has(.ck-switch__body > :not(:empty))) .ck-switch__body,
+  .ck-switch.ck-switch--textless .ck-switch__body {
     flex: none;
+    margin-inline: 0;
   }
 
   .ck-switch__body .ck-hint {

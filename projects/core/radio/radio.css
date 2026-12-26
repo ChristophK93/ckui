@@ -17,6 +17,7 @@
     align-items: flex-start;
     box-sizing: border-box;
     min-block-size: var(--_ck-radio-row);
+    min-inline-size: var(--ck-target-min);
     padding-block: var(--ck-space-1);
     color: var(--ck-color-fg);
     color-scheme: var(--ck-color-scheme);
@@ -124,13 +125,19 @@
     overflow-wrap: break-word;
   }
 
-  /* No text and no hint: the row is just the circle, not a full-width tap area. */
-  .ck-radio:not(:has(.ck-radio__body > :not(:empty))) {
+  /*
+   * No text and no hint: the row is just the circle, centred in the target width, not a full-width
+   * tap area. `:empty` covers the server render; the class also catches whitespace and empty wrappers.
+   */
+  .ck-radio:not(:has(.ck-radio__body > :not(:empty))),
+  .ck-radio.ck-radio--textless {
+    justify-content: center;
     inline-size: fit-content;
     max-inline-size: 100%;
   }
 
-  .ck-radio:not(:has(.ck-radio__body > :not(:empty))) .ck-radio__body {
+  .ck-radio:not(:has(.ck-radio__body > :not(:empty))) .ck-radio__body,
+  .ck-radio.ck-radio--textless .ck-radio__body {
     flex: none;
     margin-inline-start: 0;
   }
@@ -194,6 +201,12 @@
     .ck-radio__input:checked + .ck-radio__circle {
       border-color: Highlight;
       background: Highlight;
+    }
+
+    /* A thicker border is the invalid cue; system colours carry no red. */
+    .ck-radio__input[aria-invalid='true']:not(:disabled) + .ck-radio__circle {
+      --_ck-radio-border: 4px;
+      border-color: CanvasText;
     }
 
     .ck-radio__input:focus-visible + .ck-radio__circle {

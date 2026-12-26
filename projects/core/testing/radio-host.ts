@@ -82,6 +82,7 @@ export const DARK_TOKENS = [
 export class RadioHost {
   readonly unitControl = new FormControl<string | null>(null, Validators.required);
   readonly formGroup = new FormGroup({ unit: this.unitControl });
+  readonly defaulted = new FormGroup({ unit: new FormControl('lb', { nonNullable: true }) });
   readonly model = signal<string | null>('lb');
   readonly unit = signal<unknown>(null);
   readonly locked = signal(false);

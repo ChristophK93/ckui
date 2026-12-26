@@ -256,10 +256,10 @@
   With <code>labelFloat="auto"</code> the label floats while the control is focused, has a value
   (typed, or written by Reactive Forms, <code>ngModel</code>, Signal Forms or <code>[value]</code>),
   has a placeholder, is autofilled, is a native <code>date</code>, <code>time</code>,
-  <code>datetime-local</code>, <code>month</code> or <code>week</code> control, or when the field
-  has a prefix. The notch behind the floated label is a gradient that is clear above the border and
-  filled with the field colour below it, so it never shows a patch on a page colour that differs
-  from the field.
+  <code>datetime-local</code>, <code>month</code>, <code>week</code> or <code>file</code> control,
+  or when the field has a prefix. The notch behind the floated label is a gradient that is clear
+  above the border and filled with the field colour below it, so it never shows a patch on a page
+  colour that differs from the field.
 </p>
 <div class="demo demo-form">
   <ck-field labelFloat="always">
@@ -284,9 +284,9 @@
 <h3 id="affixes">Prefix and suffix</h3>
 <p>
   <code>ckPrefix</code> and <code>ckSuffix</code> hold text, an icon, or interactive content. A
-  button stays in the tab order, after the control. Text is not added to the accessible name; point
-  <code>aria-describedby</code> at it when it matters, as the amount does here. A field with a
-  prefix always keeps its label floated.
+  button stays in the tab order: before the control in a prefix, after it in a suffix. Text is not
+  added to the accessible name; point <code>aria-describedby</code> at it when it matters, as the
+  amount does here. A field with a prefix always keeps its label floated.
 </p>
 <div class="demo demo-form">
   <ck-field>
@@ -474,8 +474,8 @@
       <tr>
         <th scope="row"><kbd>Tab</kbd></th>
         <td>
-          Moves to the control, then to interactive prefix and suffix content such as a button, in
-          that order. <kbd>Shift</kbd>+<kbd>Tab</kbd> goes back.
+          Moves through interactive prefix content such as a button, then the control, then
+          interactive suffix content. <kbd>Shift</kbd>+<kbd>Tab</kbd> goes back.
         </td>
       </tr>
       <tr>
@@ -517,9 +517,16 @@
     the accessible name is never shortened.
   </li>
   <li>
-    The focus ring is an outline on the whole box while the control has keyboard or text focus, in
-    forced-colors mode too. The label and notch use system colours in forced-colors mode, and the
-    float is instant under <code>prefers-reduced-motion</code>.
+    <strong>Known limit.</strong> A long label can be cut off on a phone with the text size at 200%,
+    and the cut part cannot be read there. Keep labels short and put details in a
+    <code>ck-hint</code>, which wraps.
+  </li>
+  <li>
+    The focus ring is the border of the whole box, thickened inwards in the focus colour, while the
+    control has keyboard or text focus. In forced-colors mode it is a
+    <code>Highlight</code> outline, and an invalid field has a thicker
+    <code>CanvasText</code> border. The label and notch use system colours in forced-colors mode,
+    and the float is instant under <code>prefers-reduced-motion</code>.
   </li>
   <li>
     Under a coarse pointer the control is at least 44px high and its text at least 16px. Autofilled

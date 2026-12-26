@@ -32,3 +32,8 @@ p:not(.ck-dialog__description) {
   margin-block: 0 var(--ck-space-3);
   max-inline-size: 65ch;
 }
+
+/* A long identifier wraps instead of widening the page on a narrow screen with large text. */
+:is(p, li) code {
+  overflow-wrap: anywhere;
+}

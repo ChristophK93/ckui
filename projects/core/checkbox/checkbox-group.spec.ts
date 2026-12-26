@@ -282,6 +282,21 @@ describe('CkCheckboxGroup', () => {
   });
 
   describe('description and errors', () => {
+    it('announces the error through a live region that exists before it', async () => {
+      const { fixture, host, root } = mount(
+        `<ck-checkbox-group [formControl]="zonesControl" aria-label="Group"><ck-checkbox option="a">A</ck-checkbox>
+          <ck-error>Pick one.</ck-error></ck-checkbox-group>`,
+      );
+      await settle(fixture);
+      const live = query(root, '[aria-live="polite"]');
+      expect(live.innerText.trim()).toBe('');
+      host.zonesControl.markAsTouched();
+      await settle(fixture);
+      expect(query(root, '[aria-live="polite"]')).toBe(live);
+      expect(query(root, 'ck-error').closest('[aria-live]')).toBe(live);
+      expect(live.innerText.trim()).toBe('Pick one.');
+    });
+
     const errorOf = (root: HTMLElement) => query(root, 'ck-error');
 
     it('lists the group hints in aria-describedby and not the hints of its checkboxes', async () => {

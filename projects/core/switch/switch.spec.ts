@@ -3,7 +3,15 @@ import { TestBed } from '@angular/core/testing';
 import { provideCkui } from '@ckui/core';
 import { cdp, page, userEvent } from 'vitest/browser';
 import { expectNoAxeViolations } from '../testing/axe';
-import { DARK_TOKENS, SwitchHost, inputOf, mount, query, settle } from '../testing/switch-host';
+import {
+  DARK_TOKENS,
+  SwitchHost,
+  TOKENS,
+  inputOf,
+  mount,
+  query,
+  settle,
+} from '../testing/switch-host';
 
 const SWITCH = (attributes = '', content = 'Auto-upload') =>
   `<ck-switch ${attributes} [value]="value()" (valueChange)="emitted.push($event)">${content}</ck-switch>`;
@@ -678,5 +686,36 @@ describe('CkSwitch', () => {
       await settle(fixture);
       await expectNoAxeViolations(root);
     });
+  });
+
+  describe('target width without text', () => {
+    const WIDE = TOKENS.replace('--ck-target-min:24px', '--ck-target-min:44px');
+
+    it.each(['ltr', 'rtl'])(
+      'is at least the target wide with the track centred (%s)',
+      async (direction) => {
+        document.body.dir = direction;
+        for (const position of ['start', 'end']) {
+          const { fixture, root } = mount(
+            `<div style="inline-size:300px"><ck-switch size="sm" aria-label="Cues" labelPosition="${position}"> {{ '' }} </ck-switch></div>`,
+            undefined,
+            undefined,
+            WIDE,
+          );
+          await settle(fixture);
+          const row = query(root, '.ck-switch').getBoundingClientRect();
+          const track = query(root, '.ck-switch__track').getBoundingClientRect();
+          expect(row.width).toBe(44);
+          expect(track.width).toBe(36);
+          expect(track.left + track.width / 2).toBeCloseTo(row.left + row.width / 2, 0);
+          for (const x of [row.left + 1, row.right - 1]) {
+            const hit = document.elementFromPoint(x, row.top + row.height / 2);
+            expect(hit?.closest('.ck-switch')).not.toBeNull();
+          }
+          root.remove();
+          TestBed.resetTestingModule();
+        }
+      },
+    );
   });
 });

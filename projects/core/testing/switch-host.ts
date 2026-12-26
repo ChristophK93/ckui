@@ -1,6 +1,6 @@
 import { ApplicationRef, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { FormField, disabled, form } from '@angular/forms/signals';
 import { CkSize } from '@ckui/core';
 import { CK_SWITCH_IMPORTS } from '@ckui/core/switch';
@@ -20,6 +20,7 @@ export const TOKENS = [
   '--ck-line-height-normal:1.5',
   '--ck-space-1:4px',
   '--ck-space-3:12px',
+  '--ck-target-min:24px',
   '--ck-radius-full:9999px',
   '--ck-duration-normal:0ms',
   '--ck-ease-standard:ease',
@@ -63,6 +64,7 @@ export const DARK_TOKENS = [
 })
 export class SwitchHost {
   readonly control = new FormControl<boolean | null>(true);
+  readonly group = new FormGroup({ on: new FormControl(true, { nonNullable: true }) });
   readonly model = signal<boolean | null>(true);
   readonly value = signal(false);
   readonly locked = signal(false);

@@ -19,7 +19,12 @@ import {
 } from '@angular/core';
 import { CK_CONFIG } from '@ckui/core';
 import { CkHint } from '@ckui/core/form';
-import { createCkId, hasAccessibleName } from '@ckui/core/internal';
+import {
+  createCkId,
+  hasAccessibleName,
+  restoreOnFormReset,
+  textlessContent,
+} from '@ckui/core/internal';
 import { CK_RADIO_GROUP } from './group-context';
 
 declare const ngDevMode: unknown;
@@ -40,7 +45,12 @@ declare const ngDevMode: unknown;
   encapsulation: ViewEncapsulation.None,
   host: { class: 'ck-radio-host' },
   template: `
-    <label class="ck-radio" [class]="modifierClasses()" [class.ck-radio--disabled]="disabledNow()">
+    <label
+      class="ck-radio"
+      [class]="modifierClasses()"
+      [class.ck-radio--disabled]="disabledNow()"
+      [class.ck-radio--textless]="textless()"
+    >
       <span class="ck-radio__control">
         <input
           #input
@@ -58,7 +68,7 @@ declare const ngDevMode: unknown;
         />
         <span class="ck-radio__circle" aria-hidden="true"><span class="ck-radio__dot"></span></span>
       </span>
-      <span class="ck-radio__body">
+      <span #body class="ck-radio__body">
         <span class="ck-radio__label" [id]="textId"><ng-content /></span>
         <ng-content select="ck-hint" />
       </span>
@@ -79,6 +89,7 @@ export class CkRadio<T = unknown> implements OnInit {
   private readonly config = inject(CK_CONFIG);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly inputRef = viewChild.required<ElementRef<HTMLInputElement>>('input');
+  private readonly bodyRef = viewChild.required<ElementRef<HTMLElement>>('body');
   private readonly hint = contentChild(CkHint);
   /** @internal Set once the required `option` has a value; reading it earlier throws. */
   private readonly bound = signal(false);
@@ -94,6 +105,7 @@ export class CkRadio<T = unknown> implements OnInit {
   })();
 
   protected readonly textId = createCkId('ck-radio-text');
+  protected readonly textless = textlessContent(() => this.bodyRef().nativeElement);
 
   protected readonly disabledNow = computed(() => this.disabled() || this.group.disabled());
 
@@ -124,6 +136,11 @@ export class CkRadio<T = unknown> implements OnInit {
     const renderer = inject(Renderer2);
     renderer.removeAttribute(this.element, 'aria-label');
     renderer.removeAttribute(this.element, 'aria-labelledby');
+
+    restoreOnFormReset(
+      () => this.inputRef().nativeElement,
+      () => this.syncNative(),
+    );
 
     if (typeof ngDevMode !== 'undefined' && ngDevMode && isPlatformBrowser(inject(PLATFORM_ID))) {
       let destroyed = false;

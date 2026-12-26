@@ -120,7 +120,8 @@
 <pre class="code"><code>{{ samples.group }}</code></pre>
 <p>
   <code>required</code> on the group only draws the marker on the label; a group is not allowed
-  <code>aria-required</code>, and it never validates by itself. Your form does.
+  <code>aria-required</code>, and it never validates by itself. Your form does. The asterisk is
+  visual only and is not announced, so also say that a choice is required in the label or the hint.
   <code>Validators.required</code> fails an empty array, but
   <code>Validators.minLength(1)</code> does not (Angular skips empty values), so use the first. The
   <code>required</code> attribute next to <code>formControl</code> or <code>ngModel</code> adds
@@ -466,7 +467,9 @@
     <code>aria-invalid="true"</code> and the error is in <code>aria-describedby</code>, so it is
     read when focus arrives. A group cannot carry <code>aria-invalid</code> itself, so each of its
     checkboxes does. The error appears after the control was touched or the form submitted, never
-    while the user is still on the first pass.
+    while the user is still on the first pass. It sits in an <code>aria-live="polite"</code>
+    container that exists from the start, so it is announced when it appears; an error that is
+    already there on the first render is not.
   </li>
   <li>
     The row is the tap target: at least the control height of the size, so 44px or more on a coarse
@@ -476,7 +479,8 @@
   <li>
     The focus ring is drawn around the box for keyboard focus only. In forced-colors mode the box
     border is <code>CanvasText</code>, a checked or mixed box is <code>Highlight</code> with a
-    <code>HighlightText</code> mark, and a disabled one is <code>GrayText</code>.
+    <code>HighlightText</code> mark, an invalid one has a thicker <code>CanvasText</code> border,
+    and a disabled one is <code>GrayText</code>.
   </li>
   <li>
     The fill fades over <code>--ck-duration-normal</code>, and not at all under

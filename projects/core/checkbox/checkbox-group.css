@@ -29,6 +29,7 @@
     font-size: var(--_ck-checkbox-group-font-size);
     font-weight: var(--ck-font-weight-medium, 500);
     line-height: var(--ck-line-height-tight);
+    overflow-wrap: break-word;
   }
 
   /* The rows are the checkboxes; wrappers around them lose the gap, so keep them direct children. */

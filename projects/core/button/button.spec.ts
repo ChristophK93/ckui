@@ -907,6 +907,48 @@ describe('CkButton', () => {
       expect(button.getBoundingClientRect().height).toBeGreaterThan(30);
     });
 
+    it.each([
+      ['a bare word', 'x'.repeat(56)],
+      ['a word in a span', `<svg viewBox="0 0 8 8"></svg><span>${'x'.repeat(56)}</span>`],
+    ])('wraps %s that is longer than the container', (_name, content) => {
+      const box = document.createElement('div');
+      box.style.inlineSize = '160px';
+      const { root, fixture } = mount(ContentHost);
+      const button = root.querySelectorAll('button')[0]!;
+      root.appendChild(box);
+      box.appendChild(button);
+      button.querySelector('.ck-button__content')!.innerHTML = content;
+      fixture.detectChanges();
+      const rendered = button.querySelector<HTMLElement>('.ck-button__content')!;
+      expect(rendered.scrollWidth).toBeLessThanOrEqual(rendered.clientWidth);
+      expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth);
+      expect(button.getBoundingClientRect().width).toBeLessThanOrEqual(160);
+    });
+
+    it('neither shrinks nor breaks short buttons in a tight row, and centres a full-width one', () => {
+      const { root } = mount(ContentHost);
+      const [first, second] = Array.from(root.querySelectorAll('button'));
+      const row = document.createElement('div');
+      root.appendChild(row);
+      const natural = [first, second].map((button) => button!.getBoundingClientRect());
+      // Each fits the row on its own, not both together.
+      const widest = Math.ceil(Math.max(...natural.map((box) => box.width)));
+      row.style.cssText = `display:flex;inline-size:${widest + 4}px`;
+      row.append(first!, second!);
+      [first, second].forEach((button, index) => {
+        const box = button!.getBoundingClientRect();
+        expect(box.width).toBeCloseTo(natural[index]!.width, 0);
+        expect(box.height).toBeCloseTo(natural[index]!.height, 0);
+      });
+      root.appendChild(first!);
+      first!.style.inlineSize = '300px';
+      const range = document.createRange();
+      range.selectNodeContents(first!.querySelector('.ck-button__content')!);
+      const text = range.getBoundingClientRect();
+      const box = first!.getBoundingClientRect();
+      expect(text.left + text.width / 2).toBeCloseTo(box.left + box.width / 2, 0);
+    });
+
     it('survives an empty label', () => {
       const { fixture, host, button } = renderButton();
       host.label.set('');

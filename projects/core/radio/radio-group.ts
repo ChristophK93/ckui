@@ -85,7 +85,9 @@ const REQUIRED_CLASS = 'ck-radio-group__required';
     <div class="ck-radio-group__list"><ng-content /></div>
     <div class="ck-radio-group__messages">
       <ng-content select="ck-hint" />
-      <ng-content select="ck-error" />
+      <div aria-live="polite">
+        <ng-content select="ck-error" />
+      </div>
     </div>
   `,
   styleUrl: './radio-group.css',

@@ -593,9 +593,9 @@ describe('ck-stepper in a ck-field', () => {
       await settle(fixture);
       inputOf(root).blur();
       await settle(fixture);
-      expect(getComputedStyle(query(root, '.ck-field__box')).borderTopColor).toBe(
-        systemColor('Mark'),
-      );
+      const line = getComputedStyle(query(root, '.ck-field__box'), '::before');
+      expect(line.borderTopColor).toBe(systemColor('CanvasText'));
+      expect(line.borderTopWidth).toBe('3px');
     });
 
     it('greys the box, the value and the buttons for a disabled control, in forced colors too', async () => {

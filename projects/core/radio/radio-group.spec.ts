@@ -545,6 +545,21 @@ describe('CkRadioGroup', () => {
   });
 
   describe('description and errors', () => {
+    it('announces the error through a live region that exists before it', async () => {
+      const { fixture, host, root } = mount(
+        `<ck-radio-group [formControl]="unitControl" aria-label="Group"><ck-radio option="a">A</ck-radio>
+          <ck-error>Pick one.</ck-error></ck-radio-group>`,
+      );
+      await settle(fixture);
+      const live = query(root, '[aria-live="polite"]');
+      expect(live.innerText.trim()).toBe('');
+      host.unitControl.markAsTouched();
+      await settle(fixture);
+      expect(query(root, '[aria-live="polite"]')).toBe(live);
+      expect(query(root, 'ck-error').closest('[aria-live]')).toBe(live);
+      expect(live.innerText.trim()).toBe('Pick one.');
+    });
+
     const pause = () => new Promise<void>((resolve) => setTimeout(resolve, 30));
 
     it('is not touched, and shows no error, while a press lands on the text of another radio', async () => {

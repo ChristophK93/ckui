@@ -82,7 +82,9 @@ const REQUIRED_CLASS = 'ck-checkbox-group__required';
     <div class="ck-checkbox-group__list"><ng-content /></div>
     <div class="ck-checkbox-group__messages">
       <ng-content select="ck-hint" />
-      <ng-content select="ck-error" />
+      <div aria-live="polite">
+        <ng-content select="ck-error" />
+      </div>
     </div>
   `,
   styleUrl: './checkbox-group.css',

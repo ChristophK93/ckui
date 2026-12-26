@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { cdp, page, userEvent } from 'vitest/browser';
-import { DARK_TOKENS, inputOf, inputs, mount, query, settle } from '../testing/radio-host';
+import { DARK_TOKENS, TOKENS, inputOf, inputs, mount, query, settle } from '../testing/radio-host';
 
 interface Session {
   send(method: string, params: unknown): Promise<unknown>;
@@ -234,7 +234,7 @@ describe('CkRadio layout', () => {
       );
       await settle(fixture);
       const row = rect(root, '.ck-radio');
-      expect(row.width).toBeLessThanOrEqual(rect(root, '.ck-radio__circle').width + 1);
+      expect(row.width).toBe(24);
       const hit = document.elementFromPoint(row.left + 250, row.top + row.height / 2);
       expect(hit?.closest('.ck-radio')).toBeNull();
     });
@@ -420,5 +420,91 @@ describe('CkRadio layout', () => {
       expect(style(reduced.root, '.ck-radio__dot').transitionDuration).toBe('0s');
       expect(style(reduced.root, '.ck-radio__circle').transitionDuration).toBe('0s');
     });
+  });
+
+  describe.each(['light', 'dark'])('invalid in forced colors (%s)', (scheme) => {
+    const circles = async (content: string, attributes = '') => {
+      await emulate([
+        { name: 'forced-colors', value: 'active' },
+        { name: 'prefers-color-scheme', value: scheme },
+      ]);
+      const mounted = mount(
+        GROUP(content, attributes),
+        undefined,
+        undefined,
+        scheme === 'dark' ? DARK_TOKENS : TOKENS,
+      );
+      await settle(mounted.fixture);
+      inputs(mounted.root)[1].setAttribute('aria-invalid', 'true');
+      return Array.from(mounted.root.querySelectorAll('.ck-radio__circle'), (circle) => ({
+        style: getComputedStyle(circle),
+        rect: circle.getBoundingClientRect(),
+        root: mounted.root,
+      }));
+    };
+
+    it.each([
+      ['unchecked', ''],
+      ['checked', 'value="b"'],
+    ])('draws a thicker CanvasText border on the %s circle', async (_name, attributes) => {
+      const [valid, invalid] = await circles(
+        `${RADIO('option="a"')}${RADIO('option="b"')}`,
+        attributes,
+      );
+      expect(invalid.style.borderTopColor).toBe(resolveColor(invalid.root, 'CanvasText'));
+      expect(invalid.style.borderTopColor).not.toBe(resolveColor(invalid.root, 'Canvas'));
+      expect(valid.style.borderTopWidth).toBe('2px');
+      expect(invalid.style.borderTopWidth).toBe('4px');
+      expect(invalid.rect.width).toBe(valid.rect.width);
+    });
+
+    it('lets disabled win over invalid', async () => {
+      const [, circle] = await circles(`${RADIO('option="a"')}${RADIO('option="b" disabled')}`);
+      expect(circle.style.borderTopColor).toBe(resolveColor(circle.root, 'GrayText'));
+      expect(circle.style.borderTopWidth).toBe('2px');
+    });
+  });
+
+  describe('target width without text', () => {
+    const WIDE = TOKENS.replace('--ck-target-min:24px', '--ck-target-min:44px');
+
+    it.each(['ltr', 'rtl'])(
+      'is at least the target wide with the circle centred (%s), at every size',
+      async (direction) => {
+        document.body.dir = direction;
+        for (const size of ['sm', 'md', 'lg', 'xl']) {
+          const { fixture, root } = mount(
+            `<div style="inline-size:300px">${GROUP(
+              `<ck-radio option="a" aria-label="Row"> {{ '' }} </ck-radio>`,
+              `size="${size}"`,
+            )}</div>`,
+            undefined,
+            undefined,
+            WIDE,
+          );
+          await settle(fixture);
+          const row = rect(root, '.ck-radio');
+          const circle = rect(root, '.ck-radio__circle');
+          expect(row.width).toBe(44);
+          expect(circle.left + circle.width / 2).toBeCloseTo(row.left + row.width / 2, 0);
+          for (const x of [row.left + 1, row.right - 1]) {
+            const hit = document.elementFromPoint(x, row.top + row.height / 2);
+            expect(hit?.closest('.ck-radio')).not.toBeNull();
+          }
+          root.remove();
+          TestBed.resetTestingModule();
+        }
+      },
+    );
+  });
+
+  it('wraps a very long word in the group label', async () => {
+    const { fixture, root } = mount(
+      `<div style="inline-size:200px"><ck-radio-group><label>${'x'.repeat(56)}</label>
+        <ck-radio option="a">A</ck-radio></ck-radio-group></div>`,
+    );
+    await settle(fixture);
+    const label = query(root, 'label');
+    expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
   });
 });

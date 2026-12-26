@@ -221,12 +221,18 @@
     -webkit-text-fill-color: var(--ck-color-fg);
   }
 
+  /*
+   * The control reaches over the box's 1px borders, so the full control height focuses it; the
+   * matching padding keeps its content where it was.
+   */
   .ck-field .ck-input {
+    --_ck-border-y: 2px;
     flex: 1 1 auto;
     inline-size: 100%;
     min-inline-size: 0;
-    min-block-size: calc(var(--_ck-height) - 2px);
-    padding: 0;
+    min-block-size: var(--_ck-height);
+    margin-block: -1px;
+    padding: 1px 0;
     border: 0;
     border-radius: 0;
     background: transparent;
@@ -240,7 +246,14 @@
 
   .ck-field .ck-input--textarea {
     align-self: stretch;
-    padding-block: var(--_ck-pad-y);
+    padding-block: calc(var(--_ck-pad-y) + 1px);
+  }
+
+  /* The autofill fill would paint over the borders. */
+  .ck-field input.ck-input:autofill {
+    min-block-size: calc(var(--_ck-height) - 2px);
+    margin-block: 0;
+    padding-block: 0;
   }
 
   .ck-input--standalone {
@@ -336,9 +349,27 @@
       border-color: CanvasText;
     }
 
-    .ck-field--invalid .ck-field__box,
-    .ck-input--standalone[aria-invalid='true'] {
-      border-color: Mark;
+    /*
+     * A thicker border is the invalid cue; system colours carry no red. It is drawn over the box
+     * (before the label, which keeps covering it), so nothing moves.
+     */
+    .ck-field--invalid:not(.ck-field--disabled) .ck-field__box::before {
+      position: absolute;
+      inset: -1px;
+      border: 3px solid CanvasText;
+      border-radius: inherit;
+      content: '';
+      pointer-events: none;
+    }
+
+    .ck-input--standalone[aria-invalid='true']:not(:disabled) {
+      padding-inline: calc(var(--_ck-pad-x) - 2px);
+      border-width: 3px;
+      border-color: CanvasText;
+    }
+
+    .ck-input--standalone.ck-input--textarea[aria-invalid='true']:not(:disabled) {
+      padding-block: calc(var(--_ck-pad-y) - 2px);
     }
 
     :is(.ck-field--floated, .ck-field:has(.ck-field__main :autofill)) .ck-field__label {
@@ -349,6 +380,12 @@
       border-color: Highlight;
       outline: calc(var(--ck-focus-ring-width) - 1px) solid Highlight;
       outline-offset: calc(-1 * var(--ck-focus-ring-width));
+    }
+
+    /* Inside the thick invalid border, so both stay visible. */
+    .ck-field--invalid:not(.ck-field--disabled):has(.ck-field__main :focus-visible) .ck-field__box {
+      outline-width: var(--ck-focus-ring-width);
+      outline-offset: calc(-3px - var(--ck-focus-ring-width));
     }
 
     .ck-field.ck-field--disabled.ck-field--floated .ck-field__label {

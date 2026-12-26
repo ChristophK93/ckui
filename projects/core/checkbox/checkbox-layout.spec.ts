@@ -1,6 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { cdp, page, userEvent } from 'vitest/browser';
-import { DARK_TOKENS, inputOf, inputs, mount, query, settle } from '../testing/checkbox-host';
+import {
+  DARK_TOKENS,
+  TOKENS,
+  inputOf,
+  inputs,
+  mount,
+  query,
+  settle,
+} from '../testing/checkbox-host';
 
 interface Session {
   send(method: string, params: unknown): Promise<unknown>;
@@ -240,7 +248,7 @@ describe('CkCheckbox layout', () => {
       );
       await settle(fixture);
       const row = rect(root, '.ck-checkbox');
-      expect(row.width).toBeLessThanOrEqual(rect(root, '.ck-checkbox__box').width + 1);
+      expect(row.width).toBe(24);
       const hit = document.elementFromPoint(row.left + 250, row.top + row.height / 2);
       expect(hit?.closest('.ck-checkbox')).toBeNull();
     });
@@ -382,5 +390,133 @@ describe('CkCheckbox layout', () => {
       await settle(reduced.fixture);
       expect(style(reduced.root, '.ck-checkbox__box').transitionDuration).toBe('0s');
     });
+  });
+
+  describe.each(['light', 'dark'])('invalid in forced colors (%s)', (scheme) => {
+    const boxes = async (template: string) => {
+      await emulate([
+        { name: 'forced-colors', value: 'active' },
+        { name: 'prefers-color-scheme', value: scheme },
+      ]);
+      const mounted = mount(
+        template,
+        undefined,
+        undefined,
+        scheme === 'dark' ? DARK_TOKENS : TOKENS,
+      );
+      await settle(mounted.fixture);
+      inputs(mounted.root)
+        .filter((input) => input.closest('.invalid'))
+        .forEach((input) => input.setAttribute('aria-invalid', 'true'));
+      return Array.from(mounted.root.querySelectorAll('.ck-checkbox__box'), (box) => ({
+        style: getComputedStyle(box),
+        rect: box.getBoundingClientRect(),
+        root: mounted.root,
+      }));
+    };
+
+    it.each([
+      ['unchecked', ''],
+      ['checked', '[value]="true"'],
+      ['mixed', '[indeterminate]="true"'],
+    ])('draws a thicker CanvasText border on the %s box', async (_name, attributes) => {
+      const [valid, invalid] = await boxes(
+        `${CHECKBOX(attributes)}<div class="invalid">${CHECKBOX(attributes)}</div>`,
+      );
+      expect(invalid.style.borderTopColor).toBe(resolveColor(invalid.root, 'CanvasText'));
+      expect(invalid.style.borderTopColor).not.toBe(resolveColor(invalid.root, 'Canvas'));
+      expect(valid.style.borderTopWidth).toBe('2px');
+      expect(invalid.style.borderTopWidth).toBe('4px');
+      expect([invalid.rect.width, invalid.rect.height]).toEqual([
+        valid.rect.width,
+        valid.rect.height,
+      ]);
+    });
+
+    it('lets disabled win over invalid', async () => {
+      const [box] = await boxes(`<div class="invalid">${CHECKBOX('disabled')}</div>`);
+      expect(box.style.borderTopColor).toBe(resolveColor(box.root, 'GrayText'));
+      expect(box.style.borderTopWidth).toBe('2px');
+    });
+  });
+
+  describe('target width without text', () => {
+    const WIDE = TOKENS.replace('--ck-target-min:24px', '--ck-target-min:44px');
+    const centred = (root: HTMLElement) => {
+      const row = rect(root, '.ck-checkbox');
+      const box = rect(root, '.ck-checkbox__box');
+      expect(box.left + box.width / 2).toBeCloseTo(row.left + row.width / 2, 0);
+      return row;
+    };
+
+    it.each(['ltr', 'rtl'])(
+      'is at least the target wide with the box centred (%s), at every size',
+      async (direction) => {
+        document.body.dir = direction;
+        for (const size of ['sm', 'md', 'lg', 'xl']) {
+          for (const position of ['start', 'end']) {
+            const { fixture, root } = mount(
+              `<div style="inline-size:300px">${CHECKBOX(
+                `aria-label="Row" size="${size}" labelPosition="${position}"`,
+                '',
+              )}</div>`,
+              undefined,
+              undefined,
+              WIDE,
+            );
+            await settle(fixture);
+            const row = centred(root);
+            expect(row.width).toBe(44);
+            for (const x of [row.left + 1, row.right - 1]) {
+              const hit = document.elementFromPoint(x, row.top + row.height / 2);
+              expect(hit?.closest('.ck-checkbox')).not.toBeNull();
+            }
+            root.remove();
+            TestBed.resetTestingModule();
+          }
+        }
+      },
+    );
+
+    it('treats whitespace and comments as no text, and follows text that appears later', async () => {
+      const { fixture, host, root } = mount(
+        `<div style="inline-size:300px"><ck-checkbox aria-label="Row"> <!-- c --> {{ label() }} </ck-checkbox></div>`,
+        (state) => state.label.set(''),
+        undefined,
+        WIDE,
+      );
+      await settle(fixture);
+      expect(centred(root).width).toBe(44);
+      host.label.set('Save as template');
+      await settle(fixture);
+      await settle(fixture);
+      expect(rect(root, '.ck-checkbox').width).toBe(300);
+      expect(rect(root, '.ck-checkbox__box').left).toBeCloseTo(rect(root, '.ck-checkbox').left, 0);
+      host.label.set('');
+      await settle(fixture);
+      await settle(fixture);
+      expect(centred(root).width).toBe(44);
+    });
+
+    it('stays the target wide in a shrink-to-fit cell', async () => {
+      const { fixture, root } = mount(
+        `<table><tr><td>${CHECKBOX('aria-label="Row"', '')}</td></tr></table>`,
+        undefined,
+        undefined,
+        WIDE,
+      );
+      await settle(fixture);
+      expect(centred(root).width).toBe(44);
+    });
+  });
+
+  it('wraps a very long word in the group label', async () => {
+    const { fixture, root } = mount(
+      `<div style="inline-size:200px"><ck-checkbox-group><label>${'x'.repeat(56)}</label>
+        <ck-checkbox option="a">A</ck-checkbox></ck-checkbox-group></div>`,
+    );
+    await settle(fixture);
+    const label = query(root, 'label');
+    expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
   });
 });

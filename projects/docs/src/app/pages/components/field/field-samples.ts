@@ -8,8 +8,9 @@ function component(
   className: string,
   selector: string,
   template: string,
-  options: { signals?: boolean; body?: string } = {},
+  options: { signals?: boolean; body?: string; styles?: string } = {},
 ): string {
+  const styles = options.styles ? `\n  styles: \`\n    ${options.styles}\n  \`,` : '';
   const core = options.signals ? 'Component, signal' : 'Component';
   const indented = template
     .split('\n')
@@ -23,7 +24,7 @@ import { CK_FIELD_IMPORTS } from '@ckui/core/field';
   imports: [CK_FIELD_IMPORTS],
   template: \`
 ${indented}
-  \`,
+  \`,${styles}
 })
 export class ${className} {${options.body ? `\n${options.body}\n` : ''}}`;
 }
@@ -305,7 +306,18 @@ export class SignUp {
 <ck-field>
   <label>Floats because of the placeholder</label>
   <input ckInput placeholder="jane@example.com" />
+</ck-field>
+
+<ck-field>
+  <label>Date</label>
+  <input ckInput type="date" />
+</ck-field>
+
+<ck-field class="tinted">
+  <label>On a tinted field colour</label>
+  <input ckInput />
 </ck-field>`,
+    { styles: '.tinted {\n      --ck-field-bg: var(--ck-color-primary-subtle);\n    }' },
   ),
   affixes: `import { Component } from '@angular/core';
 import { CkButton } from '@ckui/core/button';

@@ -152,8 +152,11 @@
       color: ButtonText;
     }
 
-    .ck-select__trigger[aria-invalid='true'] {
-      border-color: Mark;
+    /* A thicker border is the invalid cue; the padding gives the extra width back. */
+    .ck-select__trigger[aria-invalid='true']:where(:not(:disabled, .ck-field *)) {
+      padding-inline: calc(var(--_ck-select-pad-x) - 2px);
+      border-width: 3px;
+      border-color: CanvasText;
     }
 
     .ck-select__trigger:disabled,

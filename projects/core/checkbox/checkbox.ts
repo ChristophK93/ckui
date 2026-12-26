@@ -33,6 +33,8 @@ import {
   hasAccessibleName,
   lazyNgControl,
   provideCkValueAccessor,
+  restoreOnFormReset,
+  textlessContent,
 } from '@ckui/core/internal';
 import { CK_CHECKBOX_GROUP, CK_NO_OPTION } from './group-context';
 
@@ -65,6 +67,7 @@ declare const ngDevMode: unknown;
       class="ck-checkbox"
       [class]="modifierClasses()"
       [class.ck-checkbox--disabled]="disabledNow()"
+      [class.ck-checkbox--textless]="textless()"
     >
       <span class="ck-checkbox__control">
         <input
@@ -86,10 +89,13 @@ declare const ngDevMode: unknown;
           <ck-icon class="ck-checkbox__mark ck-checkbox__mark--minus" name="minus" />
         </span>
       </span>
-      <span class="ck-checkbox__body">
+      <span #body class="ck-checkbox__body">
         <span class="ck-checkbox__text" [id]="textId"><ng-content /></span>
         <ng-content select="ck-hint" />
-        <ng-content select="ck-error" />
+        <!-- In a group the group announces its errors, so no live region per checkbox. -->
+        <span class="ck-checkbox__errors" [attr.aria-live]="liveRegion">
+          <ng-content select="ck-error" />
+        </span>
       </span>
     </label>
   `,
@@ -126,10 +132,13 @@ export class CkCheckbox extends CkValueControl<boolean> implements CkMessagesCon
     container: () => this.container,
   });
   private readonly inputRef = viewChild.required<ElementRef<HTMLInputElement>>('input');
+  private readonly bodyRef = viewChild.required<ElementRef<HTMLElement>>('body');
   private readonly hint = contentChild(CkHint);
   private readonly errors = contentChildren(CkError);
 
   protected readonly textId = createCkId('ck-checkbox-text');
+  protected readonly liveRegion = this.group === null ? 'polite' : null;
+  protected readonly textless = textlessContent(() => this.bodyRef().nativeElement);
 
   protected readonly disabledNow = computed(
     () => this.isDisabled() || (this.group?.disabled() ?? false),
@@ -177,6 +186,11 @@ export class CkCheckbox extends CkValueControl<boolean> implements CkMessagesCon
     renderer.removeAttribute(this.element, 'aria-label');
     renderer.removeAttribute(this.element, 'aria-labelledby');
     renderer.removeAttribute(this.element, 'aria-describedby');
+
+    restoreOnFormReset(
+      () => this.inputRef().nativeElement,
+      () => this.syncNative(),
+    );
 
     const isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
     const destroyRef = inject(DestroyRef);
@@ -242,6 +256,11 @@ export class CkCheckbox extends CkValueControl<boolean> implements CkMessagesCon
       this.commit(next);
     }
     // A refused change (disabled in between, a group that kept its array) puts the native state back.
+    this.syncNative();
+  }
+
+  private syncNative(): void {
+    const input = this.inputRef().nativeElement;
     input.checked = this.checked();
     input.indeterminate = this.indeterminate();
   }

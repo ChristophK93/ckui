@@ -78,6 +78,16 @@
     min-inline-size: 0;
   }
 
+  /* A bare text label is a plain block: a flex item never gets narrower than its longest word. */
+  .ck-button__content:not(:has(> *)) {
+    display: block;
+  }
+
+  /* Lets wrapped text break when the button cannot grow; the button's own minimum is unchanged. */
+  .ck-button__content > * {
+    min-inline-size: 0;
+  }
+
   .ck-button__content > svg,
   .ck-button__content > * > svg {
     flex: none;

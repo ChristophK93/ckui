@@ -15,6 +15,7 @@
     align-items: flex-start;
     box-sizing: border-box;
     min-block-size: var(--_ck-checkbox-row);
+    min-inline-size: var(--ck-target-min);
     padding-block: var(--ck-space-1);
     color: var(--ck-color-fg);
     color-scheme: var(--ck-color-scheme);
@@ -145,14 +146,25 @@
     padding-block: calc((var(--_ck-checkbox-inner) - var(--_ck-checkbox-line)) / 2);
   }
 
-  /* No text and no hint: the row is just the box, not a full-width tap area. */
-  .ck-checkbox:not(:has(.ck-checkbox__body > :not(:empty))) {
+  /*
+   * No text and no hint: the row is just the box, centred in the target width, not a full-width tap
+   * area. `:empty` covers the server render; the class also catches whitespace and empty wrappers.
+   */
+  .ck-checkbox:not(:has(.ck-checkbox__body > :not(:empty))),
+  .ck-checkbox.ck-checkbox--textless {
+    justify-content: center;
     inline-size: fit-content;
     max-inline-size: 100%;
   }
 
-  .ck-checkbox:not(:has(.ck-checkbox__body > :not(:empty))) .ck-checkbox__body {
+  .ck-checkbox:not(:has(.ck-checkbox__body > :not(:empty))) .ck-checkbox__body,
+  .ck-checkbox.ck-checkbox--textless .ck-checkbox__body {
     flex: none;
+    margin-inline: 0;
+  }
+
+  .ck-checkbox__errors {
+    display: block;
   }
 
   /* Hint and error are shared with other controls: styled only under this container. */
@@ -218,6 +230,12 @@
     .ck-checkbox__input:is(:checked, :indeterminate) + .ck-checkbox__box {
       border-color: Highlight;
       background: Highlight;
+    }
+
+    /* A thicker border is the invalid cue; system colours carry no red. */
+    .ck-checkbox__input[aria-invalid='true']:not(:disabled) + .ck-checkbox__box {
+      --_ck-checkbox-border: 4px;
+      border-color: CanvasText;
     }
 
     .ck-checkbox__input:focus-visible + .ck-checkbox__box {

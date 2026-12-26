@@ -76,6 +76,9 @@ focusable, ignores clicks and announces the `loading` label once; a disabled lin
 `aria-disabled` and leaves the tab order. An icon-only button needs an accessible name (development
 builds warn). Component token: `--ck-button-radius`.
 
+A long label wraps. The content is a row with a gap, so each element and each run of text is an item of its own: wrap
+text with inline markup in one `<span>`, and also a label next to an icon that may hold a very long word.
+
 Global element styles: your own unlayered rules such as `a { color: … }` or
 `a:hover { text-decoration: … }` beat the layered button, by design. Scope them with
 `a:not(.ck-button)`, or put resets in a layer declared before ckui: `@layer reset, ckui;`.
@@ -117,7 +120,9 @@ the hint or the box all work natively. The projected text names the checkbox; a 
 without visible text needs an `aria-label` or `aria-labelledby`; development builds warn otherwise. The state is shown
 by a tick or a dash, never by colour alone. A standalone checkbox can hold a `<ck-error>` (for
 `Validators.requiredTrue`): it stays hidden until the control is invalid and touched, or its form was submitted; while
-it shows, the input is `aria-invalid` and the error is part of `aria-describedby`.
+it shows, the input is `aria-invalid` and the error is part of `aria-describedby`. Errors of a checkbox, a checkbox
+group and a radio group sit in a polite live region that exists from the start, so an error is announced when it
+appears (not one already there on the first render).
 
 In a group, each checkbox takes an `option` instead of a value, compared with `Object.is`. A user change writes a new
 array in the order of the checkboxes in the page, whatever order they were clicked in; values no checkbox has as its
@@ -127,7 +132,8 @@ direct `ck-hint` and `ck-error` children describe it. The group is touched when 
 it moves between checkboxes; while its error shows, every checkbox is `aria-invalid` (a group cannot carry it).
 `disabled` and `size` on the group are the defaults for its checkboxes. `required` only draws the marker on the label:
 validation comes from your form, and `Validators.required` fails an empty array while `Validators.minLength(1)` skips it
-(in Signal Forms use `required()` or `minLength(path, 1)`).
+(in Signal Forms use `required()` or `minLength(path, 1)`). The marker is visual only and is not announced, so also say
+in the group label or the hint that a choice is required.
 
 The row is at least the control height of its size (44px or more on a coarse pointer, 60px at `xl`); the box is
 1.125rem at `sm` and `md`, 1.25rem at `lg` and 1.5rem at `xl`. Component tokens: `--ck-checkbox-bg` (unchecked fill,
@@ -277,9 +283,14 @@ The field links `<label for>` and the control `id`, merges the hint and error id
 `aria-describedby` (your own tokens stay), sets `aria-invalid` while errors show and `aria-required`
 for a required control, and puts the errors in one polite live region. A `<ck-error>` stays hidden
 until the control is invalid and touched, or its form was submitted. The label floats while the
-control is focused, has a value, a placeholder or an autofilled value, is a native date or time
-control or a `ck-stepper` (the label stays floated there), or the field has a prefix. Under a coarse pointer the control is 44px high and its text is
-at least 16px. Component tokens: `--ck-field-radius`, `--ck-field-bg`, `--ck-field-border-color`.
+control is focused, has a value, a placeholder or an autofilled value, is a native date, time or file
+input or a `ck-stepper` (the label stays floated there), or the field has a prefix. Under a coarse pointer the control is 44px high and its text is
+at least 16px. `ck-hint` and `ck-error` take an `id` input, else they get one. Component tokens: `--ck-field-radius`,
+`--ck-field-bg`, `--ck-field-border-color`.
+
+Known limit: a label that does not fit is cut with an ellipsis (the accessible name stays complete). On a phone with the
+text size at 200% a long label can be cut off, and the cut part cannot be read there. Keep labels short and put details
+in a `ck-hint`, which wraps.
 
 Linting: angular-eslint's `label-has-associated-control` flags `<ck-field><label>…</label><input ckInput>`
 because the link is made at runtime. Either write `for` and `id` yourself (the field keeps both) or turn

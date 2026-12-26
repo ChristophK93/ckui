@@ -350,6 +350,32 @@ describe('CkSelect layout', () => {
       expect(style(trigger).outlineColor).toBe(resolveColor('Highlight'));
     });
 
+    it.each(['light', 'dark'])(
+      'draws invalid as a thicker CanvasText border without moving the text (%s)',
+      async (scheme) => {
+        await emulate([
+          { name: 'forced-colors', value: 'active' },
+          { name: 'prefers-color-scheme', value: scheme },
+        ]);
+        const { fixture, root } = mount(`${SELECT()}${SELECT()}${SELECT('disabled')}`);
+        await settle(fixture);
+        const triggers = Array.from(root.querySelectorAll<HTMLElement>('.ck-select__trigger'));
+        const [valid, invalid, disabled] = triggers;
+        invalid.setAttribute('aria-invalid', 'true');
+        disabled.setAttribute('aria-invalid', 'true');
+        expect(style(invalid).borderTopColor).toBe(resolveColor('CanvasText'));
+        expect(style(invalid).borderTopColor).not.toBe(resolveColor('Canvas'));
+        expect(style(invalid).borderTopWidth).toBe('3px');
+        expect(style(valid).borderTopWidth).toBe('1px');
+        const inset = (element: Element) =>
+          parseFloat(style(element).borderLeftWidth) + parseFloat(style(element).paddingLeft);
+        expect(inset(invalid)).toBe(inset(valid));
+        expect(rect(invalid).height).toBe(rect(valid).height);
+        expect(style(disabled).borderTopWidth).toBe('1px');
+        expect(style(disabled).borderTopColor).toBe(resolveColor('GrayText'));
+      },
+    );
+
     it('paints the highlight Highlight on HighlightText and the selected check CanvasText', async () => {
       const { fixture, trigger } = await forced(SELECT(), (state) => state.value.set('ftp'));
       press(trigger, 'ArrowDown');

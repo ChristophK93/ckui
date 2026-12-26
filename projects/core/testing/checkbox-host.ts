@@ -82,6 +82,10 @@ export class CheckboxHost {
   readonly terms = new FormControl<boolean | null>(false, Validators.requiredTrue);
   readonly zonesControl = new FormControl<string[] | null>([], Validators.required);
   readonly formGroup = new FormGroup({ terms: this.terms, zones: this.zonesControl });
+  readonly defaulted = new FormGroup({
+    terms: new FormControl(true, { nonNullable: true }),
+    zones: new FormControl(['b'], { nonNullable: true }),
+  });
   readonly model = signal<boolean | null>(true);
   readonly zonesModel = signal<string[] | null>(['vo2']);
   readonly value = signal(false);

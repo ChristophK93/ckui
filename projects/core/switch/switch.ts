@@ -23,6 +23,8 @@ import {
   createCkId,
   hasAccessibleName,
   provideCkValueAccessor,
+  restoreOnFormReset,
+  textlessContent,
 } from '@ckui/core/internal';
 
 declare const ngDevMode: unknown;
@@ -42,7 +44,12 @@ declare const ngDevMode: unknown;
   providers: [provideCkValueAccessor(CkSwitch)],
   host: { class: 'ck-switch-host' },
   template: `
-    <label class="ck-switch" [class]="modifierClasses()" [class.ck-switch--disabled]="isDisabled()">
+    <label
+      class="ck-switch"
+      [class]="modifierClasses()"
+      [class.ck-switch--disabled]="isDisabled()"
+      [class.ck-switch--textless]="textless()"
+    >
       <span class="ck-switch__control">
         <input
           #input
@@ -61,7 +68,7 @@ declare const ngDevMode: unknown;
           <span class="ck-switch__thumb"></span>
         </span>
       </span>
-      <span class="ck-switch__body">
+      <span #body class="ck-switch__body">
         <span class="ck-switch__text" [id]="textId"><ng-content /></span>
         <ng-content select="ck-hint" />
       </span>
@@ -86,9 +93,11 @@ export class CkSwitch extends CkValueControl<boolean> {
   private readonly config = inject(CK_CONFIG);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly inputRef = viewChild.required<ElementRef<HTMLInputElement>>('input');
+  private readonly bodyRef = viewChild.required<ElementRef<HTMLElement>>('body');
   private readonly hint = contentChild(CkHint);
 
   protected readonly textId = createCkId('ck-switch-text');
+  protected readonly textless = textlessContent(() => this.bodyRef().nativeElement);
 
   protected readonly on = computed(() => this.value() === true);
 
@@ -114,6 +123,11 @@ export class CkSwitch extends CkValueControl<boolean> {
     renderer.removeAttribute(this.element, 'aria-label');
     renderer.removeAttribute(this.element, 'aria-labelledby');
     renderer.removeAttribute(this.element, 'aria-describedby');
+
+    restoreOnFormReset(
+      () => this.inputRef().nativeElement,
+      () => (this.inputRef().nativeElement.checked = this.on()),
+    );
 
     if (typeof ngDevMode !== 'undefined' && ngDevMode && isPlatformBrowser(inject(PLATFORM_ID))) {
       let destroyed = false;

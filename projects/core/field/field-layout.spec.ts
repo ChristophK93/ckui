@@ -1,12 +1,31 @@
 import { TestBed } from '@angular/core/testing';
-import { userEvent } from 'vitest/browser';
+import { cdp, userEvent } from 'vitest/browser';
 import { expectNoAxeViolations } from '../testing/axe';
-import { allRules, mount, query, settle } from '../testing/field-host';
+import { DARK_TOKENS, TOKENS, allRules, mount, query, settle } from '../testing/field-host';
 
 const center = (box: DOMRect): number => box.top + box.height / 2;
 
+interface Session {
+  send(method: string, params: unknown): Promise<unknown>;
+}
+
+async function emulate(features: { name: string; value: string }[]): Promise<void> {
+  await (cdp() as unknown as Session).send('Emulation.setEmulatedMedia', { features });
+}
+
+/** The computed colour of a system colour keyword under the current emulation. */
+function resolveColor(root: HTMLElement, value: string): string {
+  const probe = document.createElement('div');
+  probe.style.color = value;
+  root.appendChild(probe);
+  const resolved = getComputedStyle(probe).color;
+  probe.remove();
+  return resolved;
+}
+
 describe('CkField layout', () => {
-  afterEach(() => {
+  afterEach(async () => {
+    await emulate([]);
     document.body.removeAttribute('dir');
     document.body.replaceChildren();
     TestBed.resetTestingModule();
@@ -80,8 +99,8 @@ describe('CkField layout', () => {
       );
       await settle(fixture);
       const { input, label } = parts(root);
-      // The first line: 7px of padding, then a 24px line.
-      expect(center(label)).toBeCloseTo(input.top + 7 + 12, 0);
+      // The first line: the box border and 7px of padding, then a 24px line.
+      expect(center(label)).toBeCloseTo(input.top + 1 + 7 + 12, 0);
       await userEvent.click(query(root, 'textarea'));
       await settle(fixture);
       expect(center(parts(root).label)).toBeCloseTo(parts(root).box.top, 0);
@@ -362,5 +381,129 @@ describe('CkField layout', () => {
       await settle(fixture);
       await expectNoAxeViolations(root);
     });
+  });
+
+  describe('touch height', () => {
+    const COARSE = TOKENS.replace(
+      '--ck-control-height-sm:32px',
+      '--ck-control-height-sm:44px',
+    ).replace('--ck-control-height-md:40px', '--ck-control-height-md:44px');
+
+    it.each(['sm', 'md'])(
+      'focuses the control from the full height of a %s field',
+      async (size) => {
+        const { fixture, root } = mount(
+          `<ck-field size="${size}"><label>Name</label><span ckPrefix>€</span><input ckInput />
+            <button ckButton ckSuffix variant="ghost" iconOnly size="sm" aria-label="Clear">x</button></ck-field>`,
+          undefined,
+          COARSE,
+        );
+        await settle(fixture);
+        const { box, input } = parts(root);
+        expect(box.height).toBe(44);
+        expect(input.height).toBe(44);
+        const element = query(root, 'input');
+        for (const y of [box.top + 0.5, box.bottom - 0.5]) {
+          expect(document.elementFromPoint(input.left + input.width / 2, y)).toBe(element);
+        }
+      },
+    );
+
+    it.each(['rows="3"', 'autosize rows="2"'])(
+      'gives a textarea (%s) the whole box, without growing it',
+      async (attributes) => {
+        const { fixture, root } = mount(
+          `<ck-field><label>Note</label><textarea ckInput ${attributes}></textarea></ck-field>`,
+        );
+        await settle(fixture);
+        const { box, input } = parts(root);
+        expect(input.top).toBeCloseTo(box.top, 1);
+        expect(input.height).toBeCloseTo(box.height, 1);
+        const rows = attributes.includes('rows="3"') ? 3 : 2;
+        // rows of 24px, 7px padding above and below, 1px border twice.
+        expect(box.height).toBeCloseTo(rows * 24 + 14 + 2, 0);
+      },
+    );
+  });
+
+  describe.each(['light', 'dark'])('invalid in forced colors (%s)', (scheme) => {
+    const forced = async (template: string) => {
+      await emulate([
+        { name: 'forced-colors', value: 'active' },
+        { name: 'prefers-color-scheme', value: scheme },
+      ]);
+      const mounted = mount(template, undefined, scheme === 'dark' ? DARK_TOKENS : TOKENS);
+      await settle(mounted.fixture);
+      return mounted;
+    };
+    const field = (invalid: boolean, extra = '') =>
+      `<ck-field [invalid]="${invalid}"><label>Name</label><input ckInput ${extra} /></ck-field>`;
+
+    it('adds a thick CanvasText border without moving anything', async () => {
+      const { root } = await forced(field(false) + field(true));
+      const [valid, invalid] = Array.from(root.querySelectorAll('.ck-field__box'));
+      expect(getComputedStyle(valid, '::before').content).toBe('none');
+      const line = getComputedStyle(invalid, '::before');
+      expect(line.borderTopWidth).toBe('3px');
+      expect(line.borderTopColor).toBe(resolveColor(root, 'CanvasText'));
+      expect(line.borderTopColor).not.toBe(resolveColor(root, 'Canvas'));
+      expect(line.pointerEvents).toBe('none');
+      expect(invalid.getBoundingClientRect().height).toBe(valid.getBoundingClientRect().height);
+      const [first, second] = Array.from(root.querySelectorAll('input'));
+      expect(second.getBoundingClientRect().left).toBe(first.getBoundingClientRect().left);
+      expect(second.getBoundingClientRect().width).toBe(first.getBoundingClientRect().width);
+    });
+
+    it('keeps a Highlight ring inside the thick border while focused', async () => {
+      const { fixture, root } = await forced(field(true));
+      await userEvent.tab();
+      await settle(fixture);
+      const box = getComputedStyle(query(root, '.ck-field__box'));
+      expect(box.outlineColor).toBe(resolveColor(root, 'Highlight'));
+      expect(box.outlineWidth).toBe('2px');
+      expect(box.outlineOffset).toBe('-5px');
+    });
+
+    it('lets disabled win over invalid', async () => {
+      const { root } = await forced(field(true, 'disabled'));
+      const box = query(root, '.ck-field__box');
+      expect(getComputedStyle(box, '::before').content).toBe('none');
+      expect(getComputedStyle(box).borderTopColor).toBe(resolveColor(root, 'GrayText'));
+    });
+
+    it('thickens a standalone input and textarea without moving their text', async () => {
+      const { root } = await forced(
+        `<input ckInput aria-label="a" /><input ckInput aria-label="b" aria-invalid="true" />
+         <textarea ckInput rows="3" aria-label="c"></textarea>
+         <textarea ckInput rows="3" aria-label="d" aria-invalid="true"></textarea>
+         <input ckInput aria-label="e" aria-invalid="true" disabled />`,
+      );
+      const controls = Array.from(root.querySelectorAll<HTMLElement>('.ck-input--standalone'));
+      const inset = (element: HTMLElement) => {
+        const style = getComputedStyle(element);
+        return [
+          parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft),
+          element.getBoundingClientRect().height,
+        ];
+      };
+      for (const [valid, invalid] of [controls.slice(0, 2), controls.slice(2, 4)]) {
+        const style = getComputedStyle(invalid);
+        expect(style.borderTopWidth).toBe('3px');
+        expect(style.borderTopColor).toBe(resolveColor(root, 'CanvasText'));
+        expect(style.borderTopColor).not.toBe(resolveColor(root, 'Canvas'));
+        expect(getComputedStyle(valid).borderTopWidth).toBe('1px');
+        expect(inset(invalid)).toEqual(inset(valid));
+      }
+      expect(getComputedStyle(controls[4]).borderTopWidth).toBe('1px');
+      expect(getComputedStyle(controls[4]).borderTopColor).toBe(resolveColor(root, 'GrayText'));
+    });
+  });
+
+  it('keeps the label off a file input', async () => {
+    const { fixture, root } = mount(
+      '<ck-field><label>Upload</label><input ckInput type="file" /></ck-field>',
+    );
+    await settle(fixture);
+    expect(query(root, 'ck-field').classList).toContain('ck-field--floated');
   });
 });

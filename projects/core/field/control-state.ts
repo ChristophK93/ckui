@@ -21,7 +21,7 @@ import {
   createCkId,
 } from '@ckui/core/internal';
 
-const NATIVE_UI_TYPES = new Set(['date', 'time', 'datetime-local', 'month', 'week']);
+const NATIVE_UI_TYPES = new Set(['date', 'time', 'datetime-local', 'month', 'week', 'file']);
 
 interface Snapshot {
   readonly id: string;

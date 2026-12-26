@@ -125,7 +125,10 @@ import { CkButton } from '@ckui/core/button';`,
   });
 
   protected save(): void {
-    // only runs once the form is valid
+    if (this.profile.invalid) {
+      return; // ngSubmit also fires for an invalid form
+    }
+    // send this.profile.value
   }`,
     },
   ),
@@ -151,7 +154,10 @@ import { CkButton } from '@ckui/core/button';`,
   });
 
   protected save(): void {
-    // only runs once the form is valid
+    if (this.plan.invalid) {
+      return; // ngSubmit also fires for an invalid form
+    }
+    // send this.plan.value
   }`,
     },
   ),

@@ -419,7 +419,9 @@
     Errors: while the group shows its error, every input is <code>aria-invalid="true"</code> and the
     error is in the group's <code>aria-describedby</code>. A radiogroup is not shown with
     <code>aria-invalid</code> itself, so each radio carries it. The error appears after focus left
-    the group or the form was submitted, never while the user is still on the first pass.
+    the group or the form was submitted, never while the user is still on the first pass. It sits in
+    an <code>aria-live="polite"</code> container that exists from the start, so it is announced when
+    it appears; an error that is already there on the first render is not.
   </li>
   <li>
     The row is the tap target: at least the control height of the size, so 44px or more on a coarse
@@ -429,8 +431,8 @@
   <li>
     The focus ring is drawn around the circle for keyboard focus only. In forced-colors mode the
     circle's border is <code>CanvasText</code>, the focus ring is <code>Highlight</code>, a checked
-    circle is <code>Highlight</code> with a <code>HighlightText</code> dot, and a disabled one is
-    <code>GrayText</code>.
+    circle is <code>Highlight</code> with a <code>HighlightText</code> dot, an invalid one has a
+    thicker <code>CanvasText</code> border, and a disabled one is <code>GrayText</code>.
   </li>
   <li>
     The dot scales in over <code>--ck-duration-normal</code>, and not at all under

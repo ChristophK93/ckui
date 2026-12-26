@@ -152,6 +152,13 @@ export class FieldPage {
       description:
         'The most rows with autosize; the textarea scrolls past it. Below minRows it is raised to minRows.',
     },
+    {
+      name: 'id',
+      on: 'ck-hint, ck-error',
+      type: 'string',
+      defaultValue: 'generated',
+      description: 'The id the control description refers to.',
+    },
   ];
 
   protected readonly parts: readonly PartRow[] = [
@@ -178,7 +185,7 @@ export class FieldPage {
     {
       name: 'ckPrefix, ckSuffix',
       description:
-        'Content before and after the control: text, an icon, or a button. A button stays in the tab order after the control.',
+        'Content before and after the control: text, an icon, or a button. A button stays in the tab order: before the control in a prefix, after it in a suffix.',
     },
     {
       name: 'CK_FIELD_IMPORTS',
@@ -213,6 +220,7 @@ export class FieldPage {
     '--ck-color-danger, --ck-color-danger-fg',
     '--ck-control-height-*, --ck-control-padding-inline-*, --ck-control-font-size-*',
     '--ck-control-radius, --ck-focus-ring, --ck-focus-ring-offset',
+    '--ck-color-focus-ring, --ck-focus-ring-width',
     '--ck-font-size-xs, --ck-font-size-sm, --ck-duration-fast, --ck-ease-standard',
   ];
 

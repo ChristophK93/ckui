@@ -540,6 +540,22 @@ describe('CkCheckbox', () => {
       expect(warn).not.toHaveBeenCalled();
     });
 
+    it('announces the error through a live region that exists before it', async () => {
+      const { fixture, host, root } = mount(
+        `<ck-checkbox [formControl]="terms">Terms <ck-error>Accept.</ck-error></ck-checkbox>`,
+      );
+      await settle(fixture);
+      const live = query(root, '[aria-live="polite"]');
+      expect(live.innerText.trim()).toBe('');
+      host.terms.markAsTouched();
+      await settle(fixture);
+      expect(query(root, '[aria-live="polite"]')).toBe(live);
+      expect(live.innerText.trim()).toBe('Accept.');
+      host.terms.setValue(true);
+      await settle(fixture);
+      expect(live.innerText.trim()).toBe('');
+    });
+
     it('is never invalid without a form control', async () => {
       const { fixture, root } = mount(CHECKBOX('', 'Save <ck-error>Never</ck-error>'));
       await settle(fixture);

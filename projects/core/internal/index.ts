@@ -34,3 +34,5 @@ export { hasCommandKey, isPrintableKey } from './keys';
 export type { CkAnchoredPlacement, CkAnchoredSide } from './anchored-position';
 export { anchoredPosition } from './anchored-position';
 export { tokenPixels } from './length-token';
+export { restoreOnFormReset } from './form-reset';
+export { textlessContent } from './textless';
