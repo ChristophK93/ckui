@@ -22,12 +22,13 @@ export interface CkSelectValueContext<T = unknown> {
 export class CkSelectValue<T = unknown> {
   readonly template = inject<TemplateRef<CkSelectValueContext<T>>>(TemplateRef);
 
+  // Only the type predicate reads the parameters: it types `let-option` in templates.
+  /* eslint-disable @typescript-eslint/no-unused-vars */
   static ngTemplateContextGuard<T>(
     _directive: CkSelectValue<T>,
-    // Only the type predicate reads it: it types `let-option` in templates.
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     context: unknown,
   ): context is CkSelectValueContext<T> {
     return true;
   }
+  /* eslint-enable @typescript-eslint/no-unused-vars */
 }

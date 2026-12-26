@@ -215,9 +215,9 @@
     <ck-error>Choose how the target is measured.</ck-error>
   </ck-field>
   <p class="status">
-    Value: <output>{{ reactiveKind.value ?? 'none' }}</output
-    >, dirty: <output>{{ reactiveKind.dirty ? 'yes' : 'no' }}</output
-    >, touched: <output>{{ reactiveKind.touched ? 'yes' : 'no' }}</output>
+    Value: <output>{{ reactiveKind.value ?? 'none' }}</output>, dirty:
+    <output>{{ reactiveKind.dirty ? 'yes' : 'no' }}</output>, touched:
+    <output>{{ reactiveKind.touched ? 'yes' : 'no' }}</output>
   </p>
   <div class="actions">
     <button ckButton type="button" size="sm" (click)="reactiveKind.setValue('level')">
@@ -268,8 +268,8 @@
     <ck-error>Choose how the target is measured.</ck-error>
   </ck-field>
   <p class="status">
-    Value: <output>{{ signalForm.kind().value() ?? 'none' }}</output
-    >, touched: <output>{{ signalForm.kind().touched() ? 'yes' : 'no' }}</output>
+    Value: <output>{{ signalForm.kind().value() ?? 'none' }}</output>, touched:
+    <output>{{ signalForm.kind().touched() ? 'yes' : 'no' }}</output>
   </p>
 </div>
 <pre class="code"><code>{{ samples.signal }}</code></pre>

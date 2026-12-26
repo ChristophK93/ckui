@@ -84,9 +84,9 @@
     [formControl]="reactiveGrade"
   />
   <p class="status">
-    Value: <output>{{ reactiveGrade.value ?? 'none' }}</output
-    >, dirty: <output>{{ reactiveGrade.dirty ? 'yes' : 'no' }}</output
-    >, touched: <output>{{ reactiveGrade.touched ? 'yes' : 'no' }}</output>
+    Value: <output>{{ reactiveGrade.value ?? 'none' }}</output>, dirty:
+    <output>{{ reactiveGrade.dirty ? 'yes' : 'no' }}</output>, touched:
+    <output>{{ reactiveGrade.touched ? 'yes' : 'no' }}</output>
   </p>
   <div class="actions">
     <button ckButton type="button" size="sm" (click)="reactiveGrade.setValue(12)">
@@ -125,8 +125,8 @@
 <div class="demo">
   <ck-slider aria-label="Grade, Signal Forms" unit="%" showValue [formField]="signalForm.grade" />
   <p class="status">
-    Value: <output>{{ signalForm.grade().value() ?? 'none' }}</output
-    >, touched: <output>{{ signalForm.grade().touched() ? 'yes' : 'no' }}</output>
+    Value: <output>{{ signalForm.grade().value() ?? 'none' }}</output>, touched:
+    <output>{{ signalForm.grade().touched() ? 'yes' : 'no' }}</output>
   </p>
 </div>
 <pre class="code"><code>{{ samples.signal }}</code></pre>

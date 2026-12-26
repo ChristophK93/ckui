@@ -60,9 +60,9 @@
 <div class="demo">
   <ck-switch class="wide" [formControl]="reactiveAudio">Audio cues, Reactive Forms</ck-switch>
   <p class="status">
-    Value: <output>{{ reactiveAudio.value ?? 'none' }}</output
-    >, dirty: <output>{{ reactiveAudio.dirty ? 'yes' : 'no' }}</output
-    >, touched: <output>{{ reactiveAudio.touched ? 'yes' : 'no' }}</output>
+    Value: <output>{{ reactiveAudio.value ?? 'none' }}</output>, dirty:
+    <output>{{ reactiveAudio.dirty ? 'yes' : 'no' }}</output>, touched:
+    <output>{{ reactiveAudio.touched ? 'yes' : 'no' }}</output>
   </p>
   <div class="actions">
     <button ckButton type="button" size="sm" (click)="reactiveAudio.setValue(false)">
@@ -96,8 +96,8 @@
 <div class="demo">
   <ck-switch class="wide" [formField]="signalForm.audio">Audio cues, Signal Forms</ck-switch>
   <p class="status">
-    Value: <output>{{ signalForm.audio().value() }}</output
-    >, touched: <output>{{ signalForm.audio().touched() ? 'yes' : 'no' }}</output>
+    Value: <output>{{ signalForm.audio().value() }}</output>, touched:
+    <output>{{ signalForm.audio().touched() ? 'yes' : 'no' }}</output>
   </p>
 </div>
 <pre class="code"><code>{{ samples.signal }}</code></pre>

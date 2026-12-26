@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -42,7 +42,7 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
       # Publishing uses npm trusted publishing (OIDC), no NPM_TOKEN secret. Trusted publishing
       # must be configured for @ckui/core on npmjs.com after the first manual publish.
-      - uses: changesets/action@v2.1.2
+      - uses: changesets/action@v2.2.0
         with:
           version-script: npm run version-packages
           publish-script: ${{ steps.publishable.outputs.publish == 'true' && 'npm run release' || '' }}

@@ -113,8 +113,8 @@
     <button ckButton type="submit">Save</button>
   </form>
   <p class="status">
-    Value: <output>{{ plan.controls.zones.value?.join(', ') || 'none' }}</output
-    >, result: <output>{{ planResult() }}</output>
+    Value: <output>{{ plan.controls.zones.value?.join(', ') || 'none' }}</output>, result:
+    <output>{{ planResult() }}</output>
   </p>
 </div>
 <pre class="code"><code>{{ samples.group }}</code></pre>
@@ -167,9 +167,9 @@
     <ck-checkbox option="vo2">VO2max</ck-checkbox>
   </ck-checkbox-group>
   <p class="status">
-    Value: <output>{{ reactiveTemplate.value ?? 'none' }}</output
-    >, zones: <output>{{ reactiveZones.value?.join(', ') || 'none' }}</output
-    >, touched: <output>{{ reactiveTemplate.touched ? 'yes' : 'no' }}</output>
+    Value: <output>{{ reactiveTemplate.value ?? 'none' }}</output>, zones:
+    <output>{{ reactiveZones.value?.join(', ') || 'none' }}</output>, touched:
+    <output>{{ reactiveTemplate.touched ? 'yes' : 'no' }}</output>
   </p>
   <div class="actions">
     <button ckButton type="button" size="sm" (click)="reactiveTemplate.setValue(false)">
@@ -199,8 +199,8 @@
     <ck-checkbox option="vo2">VO2max</ck-checkbox>
   </ck-checkbox-group>
   <p class="status">
-    Value: <output>{{ templateTemplate }}</output
-    >, zones: <output>{{ templateZones.join(', ') || 'none' }}</output>
+    Value: <output>{{ templateTemplate }}</output>, zones:
+    <output>{{ templateZones.join(', ') || 'none' }}</output>
   </p>
 </div>
 <pre class="code"><code>{{ samples.template }}</code></pre>
@@ -217,9 +217,9 @@
     <ck-error>Pick at least one zone.</ck-error>
   </ck-checkbox-group>
   <p class="status">
-    Value: <output>{{ signalForm.template().value() }}</output
-    >, zones: <output>{{ signalForm.zones().value().join(', ') || 'none' }}</output
-    >, touched: <output>{{ signalForm.zones().touched() ? 'yes' : 'no' }}</output>
+    Value: <output>{{ signalForm.template().value() }}</output>, zones:
+    <output>{{ signalForm.zones().value().join(', ') || 'none' }}</output>, touched:
+    <output>{{ signalForm.zones().touched() ? 'yes' : 'no' }}</output>
   </p>
 </div>
 <pre class="code"><code>{{ samples.signal }}</code></pre>

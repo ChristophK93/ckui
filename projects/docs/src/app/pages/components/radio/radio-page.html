@@ -81,8 +81,8 @@
     <button ckButton type="submit">Save</button>
   </form>
   <p class="status">
-    Value: <output>{{ plan.controls.unit.value ?? 'none' }}</output
-    >, result: <output>{{ planResult() }}</output>
+    Value: <output>{{ plan.controls.unit.value ?? 'none' }}</output>, result:
+    <output>{{ planResult() }}</output>
   </p>
 </div>
 <pre class="code"><code>{{ samples.form }}</code></pre>
@@ -127,8 +127,8 @@
     <ck-radio option="lb">Pounds</ck-radio>
   </ck-radio-group>
   <p class="status">
-    Value: <output>{{ reactiveUnit.value ?? 'none' }}</output
-    >, touched: <output>{{ reactiveUnit.touched ? 'yes' : 'no' }}</output>
+    Value: <output>{{ reactiveUnit.value ?? 'none' }}</output>, touched:
+    <output>{{ reactiveUnit.touched ? 'yes' : 'no' }}</output>
   </p>
   <div class="actions">
     <button ckButton type="button" size="sm" (click)="reactiveUnit.setValue('kg')">
@@ -169,8 +169,8 @@
     <ck-error>Pick a unit.</ck-error>
   </ck-radio-group>
   <p class="status">
-    Value: <output>{{ signalForm.unit().value() ?? 'none' }}</output
-    >, touched: <output>{{ signalForm.unit().touched() ? 'yes' : 'no' }}</output>
+    Value: <output>{{ signalForm.unit().value() ?? 'none' }}</output>, touched:
+    <output>{{ signalForm.unit().touched() ? 'yes' : 'no' }}</output>
   </p>
 </div>
 <pre class="code"><code>{{ samples.signal }}</code></pre>

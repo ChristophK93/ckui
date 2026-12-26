@@ -44,9 +44,9 @@
     [formControl]="reactiveFtp"
   />
   <p class="status">
-    Value: <output>{{ reactiveFtp.value ?? 'none' }}</output
-    >, dirty: <output>{{ reactiveFtp.dirty ? 'yes' : 'no' }}</output
-    >, touched: <output>{{ reactiveFtp.touched ? 'yes' : 'no' }}</output>
+    Value: <output>{{ reactiveFtp.value ?? 'none' }}</output>, dirty:
+    <output>{{ reactiveFtp.dirty ? 'yes' : 'no' }}</output>, touched:
+    <output>{{ reactiveFtp.touched ? 'yes' : 'no' }}</output>
   </p>
   <div class="actions">
     <button ckButton type="button" size="sm" (click)="reactiveFtp.setValue(300)">
@@ -78,8 +78,8 @@
 <div class="demo">
   <ck-stepper aria-label="FTP, Signal Forms" unit="W" [formField]="signalForm.ftp" />
   <p class="status">
-    Value: <output>{{ signalForm.ftp().value() ?? 'none' }}</output
-    >, touched: <output>{{ signalForm.ftp().touched() ? 'yes' : 'no' }}</output>
+    Value: <output>{{ signalForm.ftp().value() ?? 'none' }}</output>, touched:
+    <output>{{ signalForm.ftp().touched() ? 'yes' : 'no' }}</output>
   </p>
 </div>
 <pre class="code"><code>{{ samples.signal }}</code></pre>

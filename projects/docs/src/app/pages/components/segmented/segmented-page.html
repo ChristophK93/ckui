@@ -60,9 +60,9 @@
     <ck-segment value="month">Month</ck-segment>
   </ck-segmented>
   <p class="status">
-    Value: <output>{{ reactiveView.value ?? 'none' }}</output
-    >, dirty: <output>{{ reactiveView.dirty ? 'yes' : 'no' }}</output
-    >, touched: <output>{{ reactiveView.touched ? 'yes' : 'no' }}</output>
+    Value: <output>{{ reactiveView.value ?? 'none' }}</output>, dirty:
+    <output>{{ reactiveView.dirty ? 'yes' : 'no' }}</output>, touched:
+    <output>{{ reactiveView.touched ? 'yes' : 'no' }}</output>
   </p>
   <div class="actions">
     <button ckButton type="button" size="sm" (click)="reactiveView.setValue('day')">
@@ -102,8 +102,8 @@
     <ck-segment value="month">Month</ck-segment>
   </ck-segmented>
   <p class="status">
-    Value: <output>{{ signalForm.view().value() ?? 'none' }}</output
-    >, touched: <output>{{ signalForm.view().touched() ? 'yes' : 'no' }}</output>
+    Value: <output>{{ signalForm.view().value() ?? 'none' }}</output>, touched:
+    <output>{{ signalForm.view().touched() ? 'yes' : 'no' }}</output>
   </p>
 </div>
 <pre class="code"><code>{{ samples.signal }}</code></pre>
