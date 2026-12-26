@@ -1,0 +1,66 @@
+<h2 #heading id="contrast" tabindex="-1">Contrast</h2>
+<p>
+  The pairs the library's own themes are held to, measured in the {{ mode() }} theme you are
+  editing. A pair below its target is a warning; you can still copy the CSS.
+</p>
+<p class="summary">
+  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+    <path [attr.d]="failures().length ? 'M12 3 2 21h20zM12 10v5M12 18h.01' : 'm4 12 5 5L20 6'" />
+  </svg>
+  {{ summary() }}
+</p>
+<p role="status" class="ck-visually-hidden">{{ announcement() }}</p>
+
+@if (failures().length) {
+  <ul class="failures" aria-label="Pairs below target">
+    @for (result of failures(); track $index) {
+      <li>
+        <code>{{ result.foreground }}</code> on <code>{{ result.background }}</code>
+        @if (result.over) {
+          over <code>{{ result.over }}</code>
+        }
+        : {{ format(result.ratio) }}, needs {{ result.minimum }}
+      </li>
+    }
+  </ul>
+}
+
+<details>
+  <summary>All pairs</summary>
+  <div class="table-scroll" role="region" tabindex="0" aria-label="All contrast pairs">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Text or line</th>
+          <th scope="col">Background</th>
+          <th scope="col">Ratio</th>
+          <th scope="col">Needs</th>
+          <th scope="col">Result</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (result of results(); track $index) {
+          <tr>
+            <th scope="row">
+              <code>{{ result.foreground }}</code>
+            </th>
+            <td>
+              <code>{{ result.background }}</code>
+              @if (result.over) {
+                over <code>{{ result.over }}</code>
+              }
+            </td>
+            <td>{{ format(result.ratio) }}</td>
+            <td>{{ result.minimum }}</td>
+            <td class="result">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path [attr.d]="result.passes ? 'm4 12 5 5L20 6' : 'M6 6l12 12M18 6 6 18'" />
+              </svg>
+              {{ result.passes ? 'Pass' : 'Fail' }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</details>

@@ -1,0 +1,87 @@
+@for (item of radii; track item.token) {
+  <div class="row" [attr.data-token]="item.token">
+    <p class="name">
+      {{ item.name }} <code>{{ item.token }}</code>
+    </p>
+    <ck-slider
+      [aria-label]="item.name"
+      unit="rem"
+      showValue
+      [min]="0"
+      [max]="2"
+      [step]="0.0625"
+      [value]="rem(item.token)"
+      (valueChange)="setLength(item.token, $event, 'rem')"
+    />
+    @if (values()[item.token].changed) {
+      <button
+        ckButton
+        type="button"
+        size="sm"
+        [attr.aria-label]="'Reset ' + item.name"
+        (click)="reset(item.token)"
+      >
+        Reset
+      </button>
+    }
+  </div>
+}
+@for (item of ring; track item.token) {
+  <div class="row" [attr.data-token]="item.token">
+    <p class="name">
+      {{ item.name }} <code>{{ item.token }}</code>
+    </p>
+    <ck-stepper
+      [aria-label]="item.name"
+      unit="px"
+      [min]="item.min"
+      [max]="8"
+      [step]="1"
+      [value]="values()[item.token].pixels"
+      (valueChange)="setLength(item.token, $event, 'px')"
+    />
+    @if (values()[item.token].changed) {
+      <button
+        ckButton
+        type="button"
+        size="sm"
+        [attr.aria-label]="'Reset ' + item.name"
+        (click)="reset(item.token)"
+      >
+        Reset
+      </button>
+    }
+  </div>
+}
+<div class="row" [attr.data-token]="fontToken">
+  <ck-field class="font" labelFloat="always" [invalid]="fontInvalid()">
+    <label for="playground-font">Font stack</label>
+    <input
+      #font
+      ckInput
+      id="playground-font"
+      dir="ltr"
+      spellcheck="false"
+      autocapitalize="off"
+      autocomplete="off"
+      [value]="typedFont()"
+      (input)="typeFont(font.value)"
+    />
+    <ck-hint
+      ><code>{{ fontToken }}</code
+      >. A named font is not loaded for you.</ck-hint
+    >
+    <ck-error>Not a font stack. The last valid value stays in use.</ck-error>
+  </ck-field>
+  @if (values()[fontToken].changed) {
+    <button
+      ckButton
+      type="button"
+      size="sm"
+      aria-label="Reset Font stack"
+      (click)="reset(fontToken)"
+    >
+      Reset
+    </button>
+  }
+</div>

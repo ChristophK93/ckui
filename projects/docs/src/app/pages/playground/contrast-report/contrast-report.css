@@ -1,0 +1,64 @@
+:host {
+  display: block;
+}
+
+.summary {
+  font-weight: var(--ck-font-weight-semibold);
+}
+
+.icon {
+  inline-size: 1em;
+  block-size: 1em;
+  vertical-align: -0.125em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+
+code {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: var(--ck-font-mono);
+  font-size: 0.95em;
+}
+
+.failures code {
+  overflow-wrap: anywhere;
+}
+
+/* Token names never break mid-word: the table scrolls in its own container instead. */
+table code {
+  white-space: nowrap;
+}
+
+summary {
+  box-sizing: border-box;
+  min-block-size: var(--ck-target-min);
+  padding-block: calc((var(--ck-target-min) - 1lh) / 2);
+  cursor: pointer;
+}
+
+.table-scroll {
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+
+table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--ck-font-size-sm);
+}
+
+th,
+td {
+  padding: var(--ck-space-2) var(--ck-space-3);
+  border-block-end: 1px solid var(--ck-color-border-subtle);
+  text-align: start;
+  vertical-align: top;
+}
+
+tbody th,
+.result {
+  font-weight: var(--ck-font-weight-regular);
+  white-space: nowrap;
+}

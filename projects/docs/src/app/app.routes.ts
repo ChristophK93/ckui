@@ -9,6 +9,12 @@ export const routes: Routes = [
     title: 'Theming · ckui',
   },
   {
+    path: 'playground',
+    loadComponent: () =>
+      import('./pages/playground/playground').then((module) => module.Playground),
+    title: 'Playground · ckui',
+  },
+  {
     path: 'components/button',
     loadComponent: () =>
       import('./pages/components/button/button-page').then((module) => module.ButtonPage),

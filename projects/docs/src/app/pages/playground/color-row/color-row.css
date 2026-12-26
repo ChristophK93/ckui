@@ -1,0 +1,25 @@
+:host {
+  display: grid;
+  grid-template-columns: var(--ck-control-height-md) minmax(0, 1fr) var(--ck-control-height-md);
+  align-items: start;
+  gap: var(--ck-space-2);
+  padding-block: var(--ck-space-2);
+}
+
+.picker {
+  inline-size: var(--ck-control-height-md);
+  block-size: var(--ck-control-height-md);
+  padding: var(--ck-space-1);
+  border: 1px solid var(--ck-color-border);
+  border-radius: var(--ck-control-radius);
+  background: var(--ck-color-surface);
+  cursor: pointer;
+}
+
+code {
+  /* A token name keeps its leading dashes in a right-to-left page. */
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: var(--ck-font-mono);
+  overflow-wrap: anywhere;
+}

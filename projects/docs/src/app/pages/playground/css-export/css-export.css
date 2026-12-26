@@ -1,0 +1,29 @@
+:host {
+  display: block;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ck-space-3);
+}
+
+.message {
+  margin: 0;
+}
+
+.code {
+  max-block-size: 24rem;
+  overflow: auto;
+  padding: var(--ck-space-3) var(--ck-space-4);
+  border: 1px solid var(--ck-color-border);
+  border-radius: var(--ck-radius-md);
+  background: var(--ck-color-surface);
+  color: var(--ck-color-fg);
+  font-size: var(--ck-font-size-sm);
+}
+
+code {
+  font-family: var(--ck-font-mono);
+}

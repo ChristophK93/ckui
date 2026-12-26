@@ -1,0 +1,83 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ck-space-6);
+}
+
+h2 {
+  scroll-margin-block-start: var(--ck-space-4);
+}
+
+.controls-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ck-space-2);
+  padding-block-end: var(--ck-space-3);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ck-space-3);
+}
+
+.icon {
+  flex: none;
+  inline-size: 1.25em;
+  block-size: 1.25em;
+  margin-inline-end: var(--ck-space-2);
+  vertical-align: -0.25em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+
+.group {
+  margin-block-end: var(--ck-space-2);
+  padding-inline: var(--ck-space-3);
+  border: 1px solid var(--ck-color-border-subtle);
+  border-radius: var(--ck-radius-md);
+  background: var(--ck-color-surface);
+}
+
+.group summary {
+  box-sizing: border-box;
+  min-block-size: var(--ck-target-min);
+  padding-block: calc((var(--ck-target-min) - 1lh) / 2);
+  font-weight: var(--ck-font-weight-semibold);
+  cursor: pointer;
+}
+
+.description {
+  color: var(--ck-color-fg-muted);
+  font-size: var(--ck-font-size-sm);
+}
+
+@media (min-width: 60rem) {
+  .layout {
+    grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .layout h2 {
+    margin-block-start: 0;
+  }
+
+  /* Stays in reach while the colour groups scroll by; narrower screens would lose too much room. */
+  .controls-head {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    padding-block-start: var(--ck-space-2);
+    background: var(--ck-color-bg);
+  }
+
+  .preview-column {
+    position: sticky;
+    inset-block-start: var(--ck-space-4);
+    max-block-size: calc(100dvh - 2 * var(--ck-space-4));
+    overflow-y: auto;
+  }
+}

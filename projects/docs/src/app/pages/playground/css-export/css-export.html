@@ -1,0 +1,17 @@
+<h2 id="copy">Copy the CSS</h2>
+<p>
+  Add the block to your stylesheet after <code>&#64;ckui/core/styles.css</code>, outside any cascade
+  layer. It names the font and does not load it: your app must do that.
+</p>
+<div class="actions">
+  <button ckButton type="button" variant="primary" (click)="copy()">Copy CSS</button>
+  <p role="status" class="message">{{ message() }}</p>
+</div>
+<pre
+  #block
+  class="code"
+  role="region"
+  tabindex="0"
+  aria-label="Theme CSS"
+  dir="ltr"
+><code #code>{{ css() }}</code></pre>

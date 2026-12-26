@@ -88,6 +88,11 @@ main {
   padding: var(--ck-space-4);
 }
 
+/* The playground puts its controls and preview side by side. */
+main:has(docs-playground) {
+  max-inline-size: 90rem;
+}
+
 main:focus {
   outline: none;
 }

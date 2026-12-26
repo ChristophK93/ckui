@@ -15,6 +15,7 @@ export class App {
   protected readonly links = [
     { path: '/', label: 'Home', exact: true },
     { path: '/theming', label: 'Theming', exact: false },
+    { path: '/playground', label: 'Playground', exact: false },
     { path: '/tokens', label: 'Tokens', exact: false },
   ] as const;
 

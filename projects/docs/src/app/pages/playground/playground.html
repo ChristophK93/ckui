@@ -1,0 +1,80 @@
+<h1>Playground</h1>
+<p>
+  Change the semantic tokens, watch the components follow and copy the result as CSS. Your draft is
+  kept in this browser. How the tokens work is explained on the
+  <a routerLink="/theming">Theming page</a>.
+</p>
+
+<div class="layout">
+  <section
+    class="controls"
+    aria-labelledby="playground-edit"
+    (focusin)="uncover($event.target, head)"
+  >
+    <h2 id="playground-edit">Tokens</h2>
+    <div class="controls-head" #head>
+      <div class="toolbar">
+        <ck-segmented
+          aria-label="Theme to edit and preview"
+          [value]="mode()"
+          (valueChange)="selectMode($event)"
+        >
+          <ck-segment value="light">Light</ck-segment>
+          <ck-segment value="dark">Dark</ck-segment>
+        </ck-segmented>
+        <button ckButton type="button" (click)="resetAll()">Reset all</button>
+      </div>
+      <!-- Not a live region: the report below announces the result once the edits stop. -->
+      <button ckButton type="button" class="contrast-link" (click)="showContrast()">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path [attr.d]="failing() ? 'M12 3 2 21h20zM12 10v5M12 18h.01' : 'm4 12 5 5L20 6'" />
+        </svg>
+        {{ contrastSummary() }}
+      </button>
+    </div>
+
+    @for (section of sections; track section.title; let first = $first) {
+      <details class="group" [open]="first">
+        <summary>{{ section.title }}</summary>
+        <p class="description">{{ section.description }}</p>
+        @for (item of section.tokens; track item.token) {
+          <docs-color-row
+            [name]="item.name"
+            [token]="item.token"
+            [value]="colorValues()[item.token].text"
+            [hex]="colorValues()[item.token].hex"
+            [changed]="colorValues()[item.token].changed"
+            [context]="mode() + store.revision()"
+            (valueChange)="store.set(mode(), item.token, $event)"
+            (resetToken)="store.reset(mode(), item.token)"
+          />
+        }
+      </details>
+    }
+
+    <details class="group">
+      <summary>Shape, font and focus ring</summary>
+      <p class="description">One value for both themes.</p>
+      <docs-shape-controls
+        [values]="shapeValues()"
+        [revision]="store.revision()"
+        (valueChange)="store.set('shared', $event.token, $event.value)"
+        (resetToken)="store.reset('shared', $event)"
+      />
+    </details>
+  </section>
+
+  <section class="preview-column" aria-labelledby="playground-preview">
+    <h2 id="playground-preview">Preview</h2>
+    <p class="description">
+      Selects, menus, dialogs, tooltips and toasts open on <code>&lt;body&gt;</code> and follow the
+      page's theme, so apply the copied CSS to see them.
+    </p>
+    @if (rendered()) {
+      <docs-theme-preview [mode]="mode()" [tokens]="tokens()" />
+    }
+  </section>
+</div>
+
+<docs-contrast-report [results]="results()" [mode]="mode()" />
+<docs-css-export [css]="css()" />

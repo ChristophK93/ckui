@@ -1,0 +1,49 @@
+<input
+  #picker
+  class="picker"
+  type="color"
+  [attr.aria-label]="name() + ', colour picker'"
+  [value]="hex()"
+  (input)="pick(picker.value)"
+/>
+<ck-field class="field" labelFloat="always" [invalid]="invalid()">
+  <label [for]="token()">{{ name() }}</label>
+  <input
+    #text
+    ckInput
+    [id]="token()"
+    dir="ltr"
+    spellcheck="false"
+    autocapitalize="off"
+    autocomplete="off"
+    [value]="typed()"
+    (input)="type(text.value)"
+  />
+  <ck-hint
+    ><code>{{ token() }}</code></ck-hint
+  >
+  <ck-error>Not a CSS colour. The last valid value stays in use.</ck-error>
+</ck-field>
+@if (changed()) {
+  <button
+    ckButton
+    class="reset"
+    type="button"
+    variant="ghost"
+    iconOnly
+    [attr.aria-label]="'Reset ' + name()"
+    (click)="reset()"
+  >
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      aria-hidden="true"
+    >
+      <path d="M4 4v6h6M4.5 10a8 8 0 1 1-.3 5" />
+    </svg>
+  </button>
+}

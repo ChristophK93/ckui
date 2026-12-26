@@ -1,0 +1,34 @@
+:host {
+  display: block;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ck-space-2);
+  padding-block: var(--ck-space-2);
+}
+
+.name {
+  inline-size: 100%;
+  margin: 0;
+}
+
+code {
+  direction: ltr;
+  unicode-bidi: isolate;
+  color: var(--ck-color-fg-muted);
+  font-family: var(--ck-font-mono);
+  font-size: var(--ck-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+ck-slider {
+  flex: 1 1 10rem;
+  inline-size: auto;
+}
+
+.font {
+  flex: 1 1 100%;
+}

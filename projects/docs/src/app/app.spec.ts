@@ -51,7 +51,7 @@ describe('App', () => {
     expect(element.querySelector('main h1')?.textContent).toBe('ckui');
   });
 
-  it('has a main navigation with Home, Theming, Tokens and a Components group, and the theme switcher', async () => {
+  it('has a main navigation with Home, Theming, Playground, Tokens and a Components group, and the theme switcher', async () => {
     const element = await render();
     const labels = Array.from(element.querySelectorAll('nav[aria-label="Main"] a'), (link) =>
       link.textContent!.trim(),
@@ -59,6 +59,7 @@ describe('App', () => {
     expect(labels).toEqual([
       'Home',
       'Theming',
+      'Playground',
       'Tokens',
       'Badge',
       'Button',
@@ -109,6 +110,7 @@ describe('App', () => {
   it.each([
     ['/', 'Home'],
     ['/theming', 'Theming'],
+    ['/playground', 'Playground'],
     ['/tokens', 'Tokens'],
     ['/components/button', 'Button'],
     ['/components/checkbox', 'Checkbox'],
@@ -144,6 +146,8 @@ describe('App', () => {
   it('sets the page titles', async () => {
     await render('/theming');
     expect(document.title).toBe('Theming · ckui');
+    await TestBed.inject(Router).navigateByUrl('/playground');
+    expect(document.title).toBe('Playground · ckui');
     await TestBed.inject(Router).navigateByUrl('/tokens');
     expect(document.title).toBe('Tokens · ckui');
     await TestBed.inject(Router).navigateByUrl('/components/button');
