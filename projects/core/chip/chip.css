@@ -11,14 +11,15 @@
     justify-content: center;
     gap: var(--ck-space-1);
     box-sizing: border-box;
-    min-inline-size: 0;
+    min-inline-size: min(var(--ck-target-min), 100%);
     max-inline-size: 100%;
     min-block-size: var(--_ck-chip-height);
     margin: 0;
-    padding-block: 0;
+    padding-block: var(--ck-space-1);
     padding-inline: var(--_ck-chip-padding-inline);
     border: 1px solid var(--_ck-chip-border);
-    border-radius: var(--ck-chip-radius, var(--ck-radius-full));
+    /* Half the one-line height: a pill, which a wrapped chip keeps without its curve crossing the text. */
+    border-radius: var(--ck-chip-radius, min(var(--ck-radius-full), var(--_ck-chip-height) / 2));
     background-color: var(--_ck-chip-bg);
     color: var(--_ck-chip-fg);
     color-scheme: var(--ck-color-scheme);
@@ -57,12 +58,11 @@
     --_ck-chip-fg: var(--ck-chip-selected-fg, var(--ck-color-on-primary));
   }
 
+  /* A long label wraps and the chip grows; a single very long word breaks. */
   .ck-chip__label {
     display: block;
     min-inline-size: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 
   .ck-chip__icon,

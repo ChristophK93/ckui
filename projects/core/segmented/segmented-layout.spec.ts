@@ -270,7 +270,7 @@ describe('CkSegmented layout', () => {
   });
 
   describe('labels', () => {
-    it('cuts a long label with an ellipsis and keeps its full text', async () => {
+    it('wraps a long label in a stacked segment and keeps its full text', async () => {
       const label = 'A label with many ordinary words that is far too long for its segment';
       const { fixture, root } = mount(
         `<div id="box" style="inline-size: 180px">${group(
@@ -283,11 +283,13 @@ describe('CkSegmented layout', () => {
       expect(rect(track).width).toBe(180);
       expect(track.scrollWidth).toBeLessThanOrEqual(track.clientWidth);
       const content = query(root, '.ck-segment__label');
-      expect(getComputedStyle(content).textOverflow).toBe('ellipsis');
-      expect(getComputedStyle(content).whiteSpace).toBe('nowrap');
-      expect(content.scrollWidth).toBeGreaterThan(content.clientWidth);
+      await expect.poll(() => getComputedStyle(content).whiteSpace).toBe('normal');
+      expect(content.scrollWidth).toBeLessThanOrEqual(content.clientWidth);
       expect(content.textContent).toBe(label);
       expect(rect(content).right).toBeLessThanOrEqual(rect(segmentsOf(root)[0]).right);
+      expect(rect(segmentsOf(root)[1]).top).toBeGreaterThanOrEqual(
+        rect(segmentsOf(root)[0]).bottom - 0.5,
+      );
     });
 
     it('stays inside a container narrower than its segments', async () => {
@@ -300,20 +302,8 @@ describe('CkSegmented layout', () => {
       await settle(fixture);
       const track = query(root, 'ck-segmented');
       expect(rect(track).width).toBeLessThanOrEqual(100);
-      expect(rect(track).height).toBe(40);
+      await expect.poll(() => rect(track).height).toBeGreaterThanOrEqual(80);
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
-    });
-
-    it('keeps the label on one line and the height unchanged', async () => {
-      const { fixture, root } = mount(
-        `<div style="inline-size: 140px">${group(
-          'value="a" fullWidth',
-          '<ck-segment value="a">Several words in one label</ck-segment><ck-segment value="b">Another long one</ck-segment>',
-        )}</div>`,
-      );
-      await settle(fixture);
-      expect(rect(query(root, 'ck-segmented')).height).toBe(40);
-      expect(rect(query(root, '.ck-segment__content')).height).toBeLessThan(30);
     });
 
     it('puts an icon before its text, a token gap apart, and sizes it to the font', async () => {
@@ -350,7 +340,7 @@ describe('CkSegmented layout', () => {
       expect(getComputedStyle(query(root, '.ck-segment__label')).display).toBe('none');
     });
 
-    it('keeps a long label with an icon on one line, cut by an ellipsis next to the icon', async () => {
+    it('wraps a long label next to its icon when stacked', async () => {
       const { fixture, root } = mount(
         `<div style="inline-size: 120px">${group(
           'value="a" fullWidth',
@@ -359,9 +349,11 @@ describe('CkSegmented layout', () => {
       );
       await settle(fixture);
       const label = query(root, '.ck-segment__label');
-      expect(label.scrollWidth).toBeGreaterThan(label.clientWidth);
+      await expect.poll(() => getComputedStyle(label).whiteSpace).toBe('normal');
+      expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
       expect(rect(query(root, 'svg')).width).toBe(16);
-      expect(rect(segmentsOf(root)[0]).height).toBe(40);
+      expect(rect(label).left).toBeGreaterThan(rect(query(root, 'svg')).right);
+      expect(rect(segmentsOf(root)[0]).height).toBeGreaterThan(40);
     });
 
     it('centres an icon-only segment', async () => {

@@ -6,7 +6,7 @@ import {
   ViewEncapsulation,
   inject,
 } from '@angular/core';
-import { CK_LABELS } from '@ckui/core';
+import { CkSheetCancel } from '@ckui/core/internal/overlay';
 import { CK_MENU_SESSION } from './menu-context';
 
 /**
@@ -15,7 +15,7 @@ import { CK_MENU_SESSION } from './menu-context';
  */
 @Component({
   selector: 'ck-menu-panel',
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, CkSheetCancel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   host: {
@@ -30,18 +30,17 @@ import { CK_MENU_SESSION } from './menu-context';
     }
     <ng-container *ngTemplateOutlet="session.template; injector: injector" />
     @if (session.sheet) {
-      <div class="ck-menu-panel__footer">
-        <button type="button" class="ck-menu-panel__cancel" (click)="session.close()">
-          {{ labels().cancel }}
-        </button>
-      </div>
+      <ck-sheet-cancel
+        class="ck-menu-panel__footer"
+        buttonClass="ck-menu-panel__cancel"
+        (cancelled)="session.close()"
+      />
     }
   `,
   styleUrl: './menu.css',
 })
 export class CkMenuPanel {
   protected readonly session = inject(CK_MENU_SESSION);
-  protected readonly labels = inject(CK_LABELS);
   /** Lets the consumer's template reach the session, though it is declared elsewhere. */
   protected readonly injector = inject(Injector);
 

@@ -517,7 +517,8 @@ describe('CkSelect filter', () => {
       const input = searchInput()!;
       expect(input.getBoundingClientRect().top).toBeGreaterThanOrEqual(title.bottom - 1);
       expect(document.activeElement).toBe(input);
-      expect(listbox()!.hasAttribute('tabindex')).toBe(false);
+      // -1: a scrolling list must not be a Tab stop of its own between the field and Cancel.
+      expect(listbox()!.getAttribute('tabindex')).toBe('-1');
       expect(listbox()!.hasAttribute('aria-activedescendant')).toBe(false);
       expect(input.getAttribute('aria-activedescendant')).toBe(optionsOf()[0].id);
     });

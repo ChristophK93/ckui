@@ -322,7 +322,8 @@ export class SelectPage {
     },
     {
       keys: ['Tab'],
-      action: 'Selects the highlighted option and moves focus on to the next element.',
+      action:
+        'Selects the highlighted option and moves focus on to the next element. In the sheet on a phone it moves to the Cancel row and selects nothing.',
     },
     {
       keys: ['a–z, 0–9, …'],
@@ -348,7 +349,8 @@ export class SelectPage {
     },
     {
       keys: ['Tab'],
-      action: 'Selects the highlighted option, closes the list and moves focus on.',
+      action:
+        'Selects the highlighted option, closes the list and moves focus on. In the sheet on a phone it moves to the Cancel row and selects nothing.',
     },
     { keys: ['Space'], action: 'Types a space. It never selects here.' },
   ];
@@ -411,8 +413,8 @@ export class SelectPage {
 
   protected readonly semanticTokens: readonly string[] = [
     '--ck-color-control, --ck-color-control-border, --ck-color-surface-raised, --ck-color-surface-hover, --ck-color-surface-active, --ck-color-border-subtle, --ck-color-primary-subtle, --ck-color-primary-fg, --ck-color-danger, --ck-color-fg, --ck-color-fg-muted, --ck-color-fg-disabled, --ck-color-scheme',
-    '--ck-focus-ring, --ck-focus-ring-offset, --ck-color-focus-ring, --ck-target-min, --ck-radius-md, --ck-radius-xl, --ck-space-1, --ck-space-2, --ck-shadow-md, --ck-shadow-lg',
-    '--ck-control-height-*, --ck-control-padding-inline-*, --ck-control-font-size-*, --ck-control-radius, --ck-font-weight-semibold, --ck-font-variant-numeric, --ck-line-height-tight, --ck-duration-fast, --ck-ease-standard',
+    '--ck-focus-ring, --ck-focus-ring-width, --ck-focus-ring-offset, --ck-color-focus-ring, --ck-target-min, --ck-radius-md, --ck-radius-xl, --ck-space-1, --ck-space-2, --ck-shadow-md, --ck-shadow-lg',
+    '--ck-control-height-*, --ck-control-padding-inline-*, --ck-control-font-size-*, --ck-control-radius, --ck-font-weight-semibold, --ck-font-variant-numeric, --ck-line-height-tight, --ck-line-height-normal, --ck-font-sans, --ck-font-size-sm, --ck-font-size-lg, --ck-duration-fast, --ck-ease-standard',
   ];
 
   protected touchAll(): void {

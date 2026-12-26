@@ -904,7 +904,8 @@ describe('custom theme', () => {
       it('uses the custom font, tabular numerals and the full radius', () => {
         expect(chip('chip-off').fontFamily).toMatch(/^"Fira Sans"/);
         expect(chip('chip-off').fontVariantNumeric).toBe('tabular-nums');
-        expect(chip('chip-off').borderTopLeftRadius).toBe('9999px');
+        const height = query('#chip-off').getBoundingClientRect().height;
+        expect(parseFloat(chip('chip-off').borderTopLeftRadius)).toBeGreaterThanOrEqual(height / 2);
       });
 
       it('is 60px high at size xl', () => {

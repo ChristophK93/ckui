@@ -3,19 +3,19 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  OnInit,
   ViewEncapsulation,
   afterNextRender,
   booleanAttribute,
   computed,
   inject,
   input,
+  signal,
 } from '@angular/core';
 import { hasAccessibleName } from '@ckui/core/internal';
 import { CK_SEGMENTED_CONTEXT } from './context';
 
 declare const ngDevMode: unknown;
-
-const UNBOUND = Symbol('unbound');
 
 /**
  * One option of a `ck-segmented`. Its content is projected: text, an icon (a direct `svg` child, always shown before the text), or both. An icon-only
@@ -39,7 +39,7 @@ const UNBOUND = Symbol('unbound');
     ><ng-content select="svg, ck-icon" /><span class="ck-segment__label"><ng-content /></span
   ></span>`,
 })
-export class CkSegment<T = unknown> {
+export class CkSegment<T = unknown> implements OnInit {
   readonly value = input.required<T>();
   readonly disabled = input(false, { transform: booleanAttribute });
 
@@ -47,21 +47,18 @@ export class CkSegment<T = unknown> {
   readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   protected readonly group = inject(CK_SEGMENTED_CONTEXT);
 
+  /** Set once the inputs are bound: reading an unbound required input throws. */
+  private readonly bound = signal(false);
+
   /** @internal Used by `ck-segmented`. */
-  readonly checked = computed(() => {
-    const value = this.bound();
-    return value !== UNBOUND && this.group.isChecked(value);
-  });
+  readonly checked = computed(() => this.bound() && this.group.isChecked(this.value()));
   /** @internal Used by `ck-segmented`: disabled by itself or by its group. */
   readonly unavailable = computed(() => this.disabled() || this.group.groupDisabled());
-  /** A segment the template has just created has no value yet, though its group already reads it. */
-  private readonly bound = computed<unknown>(() => {
-    try {
-      return this.value();
-    } catch {
-      return UNBOUND;
-    }
-  });
+
+  ngOnInit(): void {
+    this.bound.set(true);
+  }
+
   /** An unavailable segment has no tabindex at all, so a click cannot focus it either. */
   protected readonly tabIndex = computed(() => {
     if (this.unavailable()) {

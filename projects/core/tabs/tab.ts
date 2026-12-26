@@ -2,11 +2,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  OnInit,
   ViewEncapsulation,
   booleanAttribute,
   computed,
   inject,
   input,
+  signal,
 } from '@angular/core';
 import { createCkId } from '@ckui/core/internal';
 import { CK_TABS_CONTEXT, CkTabRef } from './context';
@@ -36,7 +38,7 @@ const UNBOUND = Symbol('unbound');
   },
   template: `<span class="ck-tab__label"><ng-content /></span>`,
 })
-export class CkTab<T = unknown> implements CkTabRef {
+export class CkTab<T = unknown> implements CkTabRef, OnInit {
   readonly value = input.required<T>();
   readonly disabled = input(false, { transform: booleanAttribute });
   /** Defaults to a generated id; the panel's `aria-labelledby` follows a change. */
@@ -47,17 +49,18 @@ export class CkTab<T = unknown> implements CkTabRef {
   /** @internal */
   readonly group = inject(CK_TABS_CONTEXT);
 
+  /** Set once the inputs are bound: reading an unbound required input throws. */
+  private readonly bound = signal(false);
+
   /**
    * @internal A tab the template has just created has no value yet, though its group already
    * reads it.
    */
-  readonly current = computed<unknown>(() => {
-    try {
-      return this.value();
-    } catch {
-      return UNBOUND;
-    }
-  });
+  readonly current = computed<unknown>(() => (this.bound() ? this.value() : UNBOUND));
+
+  ngOnInit(): void {
+    this.bound.set(true);
+  }
 
   protected readonly selected = computed(() => this.group.selectedTab() === this);
   protected readonly controls = computed(() => this.group.panelIdFor(this));

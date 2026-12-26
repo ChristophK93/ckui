@@ -5,6 +5,7 @@ import {
   ElementRef,
   Injector,
   LOCALE_ID,
+  Renderer2,
   ViewEncapsulation,
   afterNextRender,
   computed,
@@ -43,7 +44,7 @@ import { CkMenuItem } from './menu-item';
     'aria-orientation': 'vertical',
     tabindex: '-1',
     '[attr.id]': 'id()',
-    '[attr.aria-labelledby]': 'session?.triggerId ?? null',
+    '[attr.aria-labelledby]': 'labelledBy',
     '(keydown)': 'onKeydown($event)',
     '(keyup)': 'onKeyup($event)',
     '(focusin)': 'focusWithin = true',
@@ -62,6 +63,14 @@ export class CkMenu implements CkMenuContext, CkMenuView {
   private readonly injector = inject(Injector);
   private readonly locale = inject(LOCALE_ID);
   private readonly typeahead = new Typeahead();
+  /**
+   * In a sheet the trigger is behind the modal, where its name can be lost: the menu then carries
+   * the name itself. Both are fixed when the menu opens.
+   */
+  protected readonly labelledBy =
+    this.session && !(this.session.sheet && this.session.name !== '')
+      ? this.session.triggerId
+      : null;
   private readonly focused = signal<CkMenuItem | null>(null);
   /** Space presses an item on keyup; a space typed as part of a search must not also press it. */
   private spaceHandled = false;
@@ -80,6 +89,9 @@ export class CkMenu implements CkMenuContext, CkMenuView {
   constructor() {
     if (this.session) {
       this.session.menu = this;
+      if (this.labelledBy === null) {
+        inject(Renderer2).setAttribute(this.element, 'aria-label', this.session.name);
+      }
     }
     effect(() => {
       const id = this.id();
@@ -135,6 +147,11 @@ export class CkMenu implements CkMenuContext, CkMenuView {
 
   protected onKeydown(event: KeyboardEvent): void {
     if (event.isComposing || hasCommandKey(event)) {
+      return;
+    }
+    // A held Enter or Space never activates: it may be the key that opened the menu.
+    if (event.repeat && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
       return;
     }
     switch (event.key) {

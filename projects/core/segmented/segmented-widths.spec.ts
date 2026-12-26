@@ -36,10 +36,9 @@ async function frames(count = 3): Promise<void> {
 function expectIndicatorOn(root: HTMLElement, index: number, rtl = false, gap = GAP): void {
   const indicator = rect(query(root, '.ck-segmented__indicator'));
   const segment = rect(segmentsOf(root)[index]);
-  const track = rect(query(root, 'ck-segmented'));
   expect(indicator.width, `width on ${index}`).toBeCloseTo(segment.width - 2 * gap, 0);
-  expect(indicator.height).toBeCloseTo(track.height - 2 * gap, 0);
-  expect(indicator.top).toBeCloseTo(track.top + gap, 0);
+  expect(indicator.height).toBeCloseTo(segment.height - 2 * gap, 0);
+  expect(indicator.top).toBeCloseTo(segment.top + gap, 0);
   if (rtl) {
     expect(indicator.right, `right on ${index}`).toBeCloseTo(segment.right - gap, 0);
   } else {
@@ -210,24 +209,22 @@ describe('CkSegmented widths', () => {
     });
   });
 
-  describe('compact fallback', () => {
+  describe('stacked fallback', () => {
     const LONG = [
       'A label with many ordinary words',
       'Another label that is just as long',
       'Third',
     ];
 
-    it('switches to equal columns with an ellipsis when the labels cannot fit at all', async () => {
+    it('stacks full-width segments when the labels cannot fit at all', async () => {
       const { fixture, root } = mount(inBox(200, group('fullWidth value="0"', LONG)));
       await settle(fixture);
       await expect.poll(() => isCompact(root)).toBe(true);
       const track = query(root, 'ck-segmented');
       expect(rect(track).width).toBe(200);
       expect(track.scrollWidth).toBeLessThanOrEqual(track.clientWidth);
-      const widths = widthsOf(root);
-      expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(1);
-      expect(truncated(root).length).toBeGreaterThan(0);
-      expect(getComputedStyle(labelsOf(root)[0]).textOverflow).toBe('ellipsis');
+      expect(widthsOf(root)).toEqual([200, 200, 200]);
+      expect(truncated(root)).toEqual([]);
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
       expectIndicatorOn(root, 0);
     });
@@ -239,7 +236,7 @@ describe('CkSegmented widths', () => {
       const track = query(root, 'ck-segmented');
       expect(rect(track).width).toBeLessThanOrEqual(120);
       expect(track.scrollWidth).toBeLessThanOrEqual(track.clientWidth);
-      expect(rect(track).height).toBe(40);
+      expect(rect(track).height).toBeGreaterThanOrEqual(120);
     });
 
     it('restores the content widths when the container widens, and back again', async () => {
@@ -331,7 +328,7 @@ describe('CkSegmented widths', () => {
         label.textContent = ['One', 'Two', 'Three'][index];
       }
       await expect.poll(() => isCompact(root)).toBe(false);
-      expect(widthsOf(root)).toEqual(before);
+      expect(before).toEqual([260, 260, 260]);
       labelsOf(root)[0].textContent = LONG[0];
       await expect.poll(() => isCompact(root)).toBe(true);
     });

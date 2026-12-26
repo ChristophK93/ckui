@@ -2,7 +2,7 @@ import { ApplicationRef, reflectComponentType } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { CkOptgroup, CkOption, CkSelect } from '@ckui/core/select';
-import { page, userEvent } from 'vitest/browser';
+import { cdp, page, userEvent } from 'vitest/browser';
 import { expectNoAxeViolations } from '../../../../../../core/testing/axe';
 import { resetTestTheme, setTestTheme, settleAnimations } from '../../../testing/theme-env';
 import { SelectPage } from './select-page';
@@ -507,6 +507,61 @@ describe('SelectPage', () => {
       await settleAnimations();
       await expectNoAxeViolations(element);
       await expectNoAxeViolations(document.querySelector('.cdk-overlay-container')!);
+    });
+  });
+
+  describe("the site's focus ring in the sheet", () => {
+    const touch = (enabled: boolean): Promise<unknown> =>
+      (cdp() as unknown as { send(method: string, params: unknown): Promise<unknown> }).send(
+        'Emulation.setTouchEmulationEnabled',
+        { enabled },
+      );
+    const part = (selector: string): HTMLElement => document.querySelector<HTMLElement>(selector)!;
+
+    beforeEach(async () => {
+      await page.viewport(390, 844);
+      await touch(true);
+    });
+
+    afterEach(async () => {
+      await touch(false);
+      await page.viewport(800, 600);
+    });
+
+    /** Opens the sheet of the demo's select with the keyboard. */
+    async function openByKey(demo: string): Promise<void> {
+      const element = await render();
+      const trigger = demoAfter(element, demo).querySelector<HTMLButtonElement>(
+        '.ck-select__trigger',
+      )!;
+      trigger.scrollIntoView({ block: 'center' });
+      trigger.focus();
+      await userEvent.keyboard('{Enter}');
+      await settle();
+      await settleAnimations();
+      expect(part('.ck-select-popup--sheet')).not.toBeNull();
+    }
+
+    it('draws none around the list or the Cancel row, only the option ring', async () => {
+      await openByKey('standalone');
+      const list = part('.ck-select-listbox');
+      expect(document.activeElement).toBe(list);
+      expect(list.matches(':focus-visible')).toBe(true);
+      expect(getComputedStyle(list).outlineStyle).toBe('none');
+      expect(getComputedStyle(part('.ck-option--active')).outlineStyle).toBe('solid');
+      await userEvent.tab();
+      const cancel = part('.ck-select-popup__cancel');
+      expect(document.activeElement).toBe(cancel);
+      expect(cancel.matches(':focus-visible')).toBe(true);
+      expect(getComputedStyle(cancel).outlineStyle).toBe('none');
+    });
+
+    it('leaves the search field its own ring, on its border', async () => {
+      await openByKey('filter');
+      const input = part('.ck-select-popup__input');
+      expect(document.activeElement).toBe(input);
+      expect(getComputedStyle(input).outlineStyle).toBe('solid');
+      expect(parseFloat(getComputedStyle(input).outlineOffset)).toBeLessThan(0);
     });
   });
 });

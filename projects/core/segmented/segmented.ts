@@ -3,13 +3,17 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
   PLATFORM_ID,
+  Renderer2,
   ViewEncapsulation,
+  afterEveryRender,
   afterNextRender,
   afterRenderEffect,
   booleanAttribute,
   computed,
   contentChildren,
+  effect,
   forwardRef,
   inject,
   input,
@@ -17,16 +21,21 @@ import {
   untracked,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { ControlContainer } from '@angular/forms';
 import { CK_CONFIG, CkSize } from '@ckui/core';
 import {
+  AttributeClaim,
+  CkFormState,
   CkMedia,
   CkValueControl,
+  RequiredProbe,
   hasAccessibleName,
+  lazyNgControl,
   provideCkValueAccessor,
 } from '@ckui/core/internal';
 import { CK_SEGMENTED_CONTEXT, CkSegmentRef, CkSegmentedContext } from './context';
 import { CkSegment } from './segment';
-import { overflows } from './segmented-fit';
+import { measureFit } from './segmented-fit';
 import { Slide, slideIndicator } from './segmented-motion';
 
 declare const ngDevMode: unknown;
@@ -52,8 +61,12 @@ function stepOf(key: string, rtl: boolean): -1 | 0 | 1 {
  * keys move and select. Direction comes from the `dir` attribute (`:dir(rtl)`), not from the CSS
  * `direction` property. The value is the `value` of the selected `ck-segment`, or `null`.
  *
- * Segments are as wide as an equal share or their label, whichever is larger. Only when the labels
- * cannot fit at all do they share the width equally and truncate with an ellipsis.
+ * Segments are as wide as an equal share or their label, whichever is larger. When the labels
+ * cannot fit side by side, the segments stack, each as wide as the control, and the labels wrap.
+ *
+ * Invalid (once touched or its form submitted) and required follow the form control and are written
+ * to the group as `aria-invalid` and `aria-required`, unless you set those yourself. A
+ * `<fieldset disabled>` around it disables it.
  */
 @Component({
   selector: 'ck-segmented',
@@ -68,12 +81,14 @@ function stepOf(key: string, rtl: boolean): -1 | 0 | 1 {
     role: 'radiogroup',
     '[class]': 'modifierClasses()',
     '[class.ck-segmented--has-value]': 'checkedIndex() >= 0',
-    '[class.ck-segmented--disabled]': 'isDisabled()',
+    '[class.ck-segmented--disabled]': 'locked()',
     '[class.ck-segmented--full-width]': 'fullWidth()',
-    '[class.ck-segmented--compact]': 'compact()',
-    '[attr.aria-disabled]': 'isDisabled() ? "true" : null',
+    '[class.ck-segmented--compact]': 'stacked()',
+    '[attr.aria-disabled]': 'locked() ? "true" : null',
     '[style.--_ck-segmented-column]': 'column()',
+    '[style.--_ck-segmented-needed]': 'needed()',
     '(keydown)': 'onKeydown($event)',
+    '(mousedown)': 'onMousedown($event)',
     '(focusout)': 'onFocusOut($event)',
   },
   template: `<span class="ck-segmented__indicator" aria-hidden="true"></span><ng-content />`,
@@ -107,10 +122,30 @@ export class CkSegmented<T = unknown>
     return index >= 0 ? index + 1 : null;
   });
 
-  /** Equal columns with truncated labels: the labels do not fit at their natural width. */
-  protected readonly compact = signal(false);
+  /** The labels do not fit side by side at their natural width: the segments are stacked. */
+  protected readonly stacked = signal(false);
+  /** The width side by side would need, so a shrink-to-fit parent keeps asking for it. */
+  protected readonly needed = signal<string | null>(null);
+
+  private readonly fieldsetDisabled = signal(false);
+  /** @internal Disabled by the input, the form, or an ancestor `<fieldset disabled>`. */
+  protected readonly locked = computed(() => this.isDisabled() || this.fieldsetDisabled());
 
   private readonly media = inject(CkMedia);
+  private readonly container = inject(ControlContainer, { optional: true });
+  private readonly lookup = lazyNgControl(inject(Injector));
+  private readonly formState = new CkFormState({
+    control: this.lookup,
+    container: () => this.container,
+  });
+  private readonly requiredProbe = new RequiredProbe();
+  private readonly requiredState = signal(false);
+  private readonly renderer = inject(Renderer2);
+  private readonly invalidClaim = new AttributeClaim(this.element, 'aria-invalid', this.renderer);
+  private readonly requiredClaim = new AttributeClaim(this.element, 'aria-required', this.renderer);
+  private fieldsets: MutationObserver | null = null;
+  private watchedFieldsets: HTMLFieldSetElement[] = [];
+  private shownStacked = false;
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private destroyed = false;
   private shownSegment: HTMLElement | null = null;
@@ -120,11 +155,11 @@ export class CkSegmented<T = unknown>
   private fonts: FontFaceSet | null = null;
 
   /** @internal Used by `ck-segment`. */
-  readonly groupDisabled = computed(() => this.isDisabled());
+  readonly groupDisabled = computed(() => this.locked());
 
   /** @internal Used by `ck-segment`. The checked segment, else the first one that can be used. */
   readonly tabStop = computed<CkSegmentRef | null>(() => {
-    if (this.isDisabled()) {
+    if (this.locked()) {
       return null;
     }
     const usable = this.segments().filter((segment) => !segment.unavailable());
@@ -140,10 +175,26 @@ export class CkSegmented<T = unknown>
       this.observer = null;
       this.mutations?.disconnect();
       this.mutations = null;
+      this.fieldsets?.disconnect();
+      this.fieldsets = null;
+      this.formState.release();
       this.fonts?.removeEventListener('loadingdone', this.onFontsLoaded);
       this.fonts = null;
     });
-    afterRenderEffect(() => this.slideTo(this.segments()[this.checkedIndex()]?.element ?? null));
+    if (this.browser) {
+      effect(() => this.readForm());
+      effect(() => this.writeState());
+      afterEveryRender(() => {
+        this.watchFieldsets();
+        this.readForm();
+        // A consumer's own binding may have changed the attributes.
+        untracked(() => this.writeState());
+      });
+    }
+    afterRenderEffect(() => {
+      this.stacked();
+      this.slideTo(this.segments()[this.checkedIndex()]?.element ?? null);
+    });
     afterRenderEffect(() => {
       // The size changes the font, so it counts as content here.
       this.modifierClasses();
@@ -163,6 +214,53 @@ export class CkSegmented<T = unknown>
     }
   }
 
+  private readForm(): void {
+    this.formState.refresh();
+    this.requiredState.set(this.requiredProbe.isRequired(this.lookup()?.control));
+  }
+
+  /** `aria-invalid` and `aria-required` from the form. A consumer's own value is left alone. */
+  private writeState(): void {
+    const state = this.formState;
+    const invalid = state.invalid() && (state.touched() || state.submitted()) && !this.locked();
+    const required = this.requiredState();
+    for (const [claim, on] of [
+      [this.invalidClaim, invalid],
+      [this.requiredClaim, required],
+    ] as const) {
+      claim.apply(on && claim.consumerValue === null ? 'true' : null);
+    }
+  }
+
+  /** A custom element has no `:disabled` state: the fieldsets around it are watched instead. */
+  private watchFieldsets(): void {
+    const found: HTMLFieldSetElement[] = [];
+    for (
+      let fieldset = this.element.closest('fieldset');
+      fieldset !== null;
+      fieldset = fieldset.parentElement?.closest('fieldset') ?? null
+    ) {
+      found.push(fieldset);
+    }
+    const Observer = this.element.ownerDocument.defaultView?.MutationObserver;
+    const changed =
+      found.length !== this.watchedFieldsets.length ||
+      found.some((fieldset, index) => fieldset !== this.watchedFieldsets[index]);
+    if (changed && Observer !== undefined) {
+      this.watchedFieldsets = found;
+      this.fieldsets ??= new Observer(() => this.syncLock());
+      this.fieldsets.disconnect();
+      for (const fieldset of found) {
+        this.fieldsets.observe(fieldset, { attributes: true, attributeFilter: ['disabled'] });
+      }
+    }
+    this.syncLock();
+  }
+
+  private syncLock(): void {
+    this.fieldsetDisabled.set(this.element.closest('fieldset:disabled') !== null);
+  }
+
   /** Slides the indicator after the layout moved it, unless it appears or motion is reduced. */
   private slideTo(selected: HTMLElement | null): void {
     if (!this.browser || this.destroyed) {
@@ -170,6 +268,12 @@ export class CkSegmented<T = unknown>
     }
     const previous = this.shownSegment;
     this.shownSegment = selected;
+    // A slide built for the other layout would draw the wrong box.
+    if (this.shownStacked !== untracked(this.stacked)) {
+      this.shownStacked = untracked(this.stacked);
+      this.slide?.animation.cancel();
+      this.slide = null;
+    }
     const reduced = untracked(this.media.reducedMotion);
     const indicator = this.element.querySelector<HTMLElement>('.ck-segmented__indicator');
     if (indicator === null || selected === null || previous === null || previous === selected) {
@@ -183,7 +287,7 @@ export class CkSegmented<T = unknown>
     this.slide = slideIndicator(indicator, this.element, previous, selected, this.slide);
   }
 
-  /** Watches the group, its segments and their content, and switches the compact layout. */
+  /** Watches the group, its segments and their content, and switches the stacked layout. */
   private fit(segments: readonly CkSegment[]): void {
     if (!this.browser || this.destroyed) {
       return;
@@ -202,7 +306,7 @@ export class CkSegmented<T = unknown>
   }
 
   /**
-   * A label that changes (text, language, font) moves no box once the group is compact, so the
+   * A label that changes (text, language, font) need not move a box once the group is stacked, so the
    * resize observer is blind to it: watch the text itself and the fonts that finish loading.
    */
   private watchContent(segments: readonly CkSegment[]): void {
@@ -232,9 +336,10 @@ export class CkSegmented<T = unknown>
       return;
     }
     const elements = untracked(this.segments).map((segment) => segment.element);
-    const overflow = overflows(this.element, elements);
-    if (overflow !== null) {
-      this.compact.set(overflow);
+    const fit = measureFit(this.element, elements);
+    if (fit !== null) {
+      this.needed.set(`${Math.ceil(fit.needed)}px`);
+      this.stacked.set(fit.overflows);
     }
   }
 
@@ -246,13 +351,16 @@ export class CkSegmented<T = unknown>
 
   /** @internal Used by `ck-segment`. */
   select(segment: CkSegmentRef): void {
+    if (this.browser) {
+      this.syncLock();
+    }
     if (!segment.unavailable()) {
       this.commit(segment.value() as T);
     }
   }
 
   protected onKeydown(event: KeyboardEvent): void {
-    if (this.isDisabled() || event.ctrlKey || event.metaKey || event.altKey) {
+    if (this.locked() || event.ctrlKey || event.metaKey || event.altKey) {
       return;
     }
     const target = event.target as Node;
@@ -301,13 +409,31 @@ export class CkSegmented<T = unknown>
     return usable[(from + step + usable.length) % usable.length];
   }
 
+  /** A press on the padding or on an unavailable segment must not take focus out of the group. */
+  protected onMousedown(event: MouseEvent): void {
+    if (!(event.target instanceof Element && event.target.closest('ck-segment[tabindex]'))) {
+      event.preventDefault();
+    }
+  }
+
   protected onFocusOut(event: FocusEvent): void {
     const entering = event.relatedTarget;
-    if (this.isDisabled()) {
+    if (this.locked() || (entering instanceof Node && this.element.contains(entering))) {
       return;
     }
-    if (!(entering instanceof Node) || !this.element.contains(entering)) {
+    if (entering !== null) {
       this.markTouched();
+      return;
     }
+    // Without a `relatedTarget` focus may only be on its way: decide in the next task.
+    setTimeout(() => {
+      if (this.destroyed) {
+        return;
+      }
+      const active = this.element.ownerDocument.activeElement;
+      if (!(active !== null && this.element.contains(active))) {
+        this.markTouched();
+      }
+    });
   }
 }

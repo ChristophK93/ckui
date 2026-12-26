@@ -48,7 +48,7 @@ import {
   normalizeText,
   provideCkValueAccessor,
 } from '@ckui/core/internal';
-import { CkOverlayHandle, CkOverlayHost } from '@ckui/core/internal/overlay';
+import { CkOverlayHandle, CkOverlayHost, CkSheetCancel } from '@ckui/core/internal/overlay';
 import { CkOption } from './option';
 import { CK_SELECT, CkSelectContext } from './select-context';
 import { CkSelectValue, CkSelectedOption } from './select-value';
@@ -87,10 +87,13 @@ function tokens(value: string | null): string[] {
   return (value ?? '').split(/\s+/).filter((token) => token !== '');
 }
 
-/** The text of a label without its `aria-hidden` parts (the required marker). */
+/**
+ * The text of a label without its `aria-hidden` parts (the required marker) and without the select
+ * a wrapping label holds: its value is not part of the name.
+ */
 function labelText(label: Element): string {
   const clone = label.cloneNode(true) as Element;
-  clone.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => hidden.remove());
+  clone.querySelectorAll('[aria-hidden="true"], ck-select').forEach((part) => part.remove());
   return collapseText(clone.textContent);
 }
 
@@ -101,8 +104,8 @@ function labelText(label: Element): string {
  * it; typing a few letters jumps to the option that starts with them.
  *
  * On a phone (a narrow viewport with a coarse pointer, when it opens) the list is a bottom sheet
- * titled with the select's name, its options are full-width rows, and the keyboard keys work on the
- * focused list. With `filter` a search field sits above the list.
+ * titled with the select's name, its options are full-width rows, the keyboard keys work on the
+ * focused list and a Cancel row closes it. With `filter` a search field sits above the list.
  *
  * Name it with `aria-label` or `aria-labelledby` on `ck-select`, or wrap it in a `<label>`. The
  * attributes are inputs here and move to the button. Inside a `ck-field` it is the field's
@@ -114,7 +117,7 @@ function labelText(label: Element): string {
  */
 @Component({
   selector: 'ck-select',
-  imports: [CkIcon, NgTemplateOutlet],
+  imports: [CkIcon, CkSheetCancel, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   providers: [
@@ -143,12 +146,12 @@ function labelText(label: Element): string {
       [attr.aria-label]="ariaLabel()"
       [attr.aria-labelledby]="ariaLabelledby()"
       [attr.aria-describedby]="describedby()"
-      [attr.aria-invalid]="wiring()?.invalid ? 'true' : null"
-      [attr.aria-required]="wiring()?.required ? 'true' : null"
+      [attr.aria-invalid]="invalidState() ? 'true' : null"
+      [attr.aria-required]="requiredShown() ? 'true' : null"
       (click)="onTriggerClick()"
       (keydown)="onTriggerKeydown($event)"
       (keyup)="onTriggerKeyup($event)"
-      (focus)="refresh()"
+      (focus)="onTriggerFocus()"
       (blur)="onTriggerBlur($event)"
     >
       <span class="ck-select__value">
@@ -172,6 +175,8 @@ function labelText(label: Element): string {
         (mousedown)="onPopupMousedown($event)"
         (focusout)="onPopupFocusOut($event)"
         (focusin)="refresh()"
+        (pointerdown)="keyboardDriven.set(false)"
+        (pointermove)="keyboardDriven.set(false)"
       >
         @if (sheetOpen() && nameText() !== '') {
           <div class="ck-select-popup__title">{{ nameText() }}</div>
@@ -202,7 +207,7 @@ function labelText(label: Element): string {
           role="listbox"
           [attr.id]="listboxId"
           [attr.aria-label]="nameText() || null"
-          [attr.tabindex]="sheetOpen() && !filter() ? 0 : null"
+          [attr.tabindex]="sheetOpen() ? (filter() ? -1 : 0) : null"
           [attr.aria-activedescendant]="sheetOpen() && !filter() ? activeId() : null"
           (keydown)="onListKeydown($event, 'listbox')"
         >
@@ -218,6 +223,13 @@ function labelText(label: Element): string {
             </div>
           }
         </div>
+        @if (sheetOpen()) {
+          <ck-sheet-cancel
+            class="ck-select-popup__footer"
+            buttonClass="ck-select-popup__cancel"
+            (cancelled)="close()"
+          />
+        }
       </div>
     </ng-template>
   `,
@@ -282,6 +294,8 @@ export class CkSelect<T = unknown> extends CkValueControl<T | null> implements C
   /** The select's accessible name as plain text, read when the list opens. */
   protected readonly nameText = signal('');
   private readonly activeOption = signal<CkOption | null>(null);
+  /** Whether the highlight was last moved by key: only then does it get a focus ring. */
+  protected readonly keyboardDriven = signal(false);
   private readonly focusedState = signal(false);
   private readonly domDisabled = signal(false);
   private readonly requiredState = signal(false);
@@ -289,6 +303,7 @@ export class CkSelect<T = unknown> extends CkValueControl<T | null> implements C
   protected readonly selectedText = signal('');
 
   private handle: CkOverlayHandle | null = null;
+  private destroyed = false;
   private readonly typeahead = new Typeahead();
   private announceTimer: ReturnType<typeof setTimeout> | null = null;
   private warnedValue: unknown = Symbol('none');
@@ -305,7 +320,20 @@ export class CkSelect<T = unknown> extends CkValueControl<T | null> implements C
 
   protected readonly popupClasses = computed(
     () =>
-      `ck-select-popup ck-select-popup--${this.sheetOpen() ? 'sheet' : 'popover'} ck-select-popup--${this.resolvedSize()}`,
+      `ck-select-popup ck-select-popup--${this.sheetOpen() ? 'sheet' : 'popover'} ck-select-popup--${this.resolvedSize()}${this.keyboardDriven() ? ' ck-select-popup--keyboard' : ''}`,
+  );
+
+  /** The field decides while it wires this control; on its own the select reads its form. */
+  protected readonly invalidState = computed(() => {
+    const wiring = this.wiring();
+    if (wiring !== null) {
+      return wiring.invalid;
+    }
+    const state = this.formState;
+    return state.invalid() && (state.touched() || state.submitted());
+  });
+  protected readonly requiredShown = computed(
+    () => this.wiring()?.required ?? this.requiredState(),
   );
 
   /** The consumer's ids, then the field's hint and error ids while a field wraps this control. */
@@ -435,6 +463,8 @@ export class CkSelect<T = unknown> extends CkValueControl<T | null> implements C
     });
 
     inject(DestroyRef).onDestroy(() => {
+      this.destroyed = true;
+      this.document.removeEventListener('mousedown', this.keepFocusOnLabelPress, true);
       this.formState.release();
       this.clearAnnounceTimer();
       const handle = this.handle;
@@ -571,7 +601,7 @@ export class CkSelect<T = unknown> extends CkValueControl<T | null> implements C
     }
   }
 
-  private openList(start: StartAt): void {
+  private openList(start: StartAt, byKeyboard = false): void {
     if (!this.browser || this.open() || this.isDisabled() || this.trigger.matches(':disabled')) {
       return;
     }
@@ -581,6 +611,7 @@ export class CkSelect<T = unknown> extends CkValueControl<T | null> implements C
     this.sheetOpen.set(sheet);
     this.query.set('');
     this.typeahead.reset();
+    this.keyboardDriven.set(byKeyboard);
     this.activeOption.set(this.startOption(start));
     this.open.set(true);
     const filter = this.filter();
@@ -706,6 +737,9 @@ export class CkSelect<T = unknown> extends CkValueControl<T | null> implements C
     if (this.isDisabled() || event.isComposing || hasCommandKey(event)) {
       return;
     }
+    if (this.isHeldPress(event, 'trigger')) {
+      return;
+    }
     if (this.open()) {
       this.onOpenKeydown(event, 'trigger');
       return;
@@ -753,10 +787,39 @@ export class CkSelect<T = unknown> extends CkValueControl<T | null> implements C
     }
     event.preventDefault();
     this.spaceHandled = event.key === ' ';
-    this.openList(start);
+    // A popover closes at once when its button is out of view.
+    this.trigger.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    this.openList(start, true);
   }
 
+  /** A held Enter or Space never acts again: it may be the key that opened or closed the list. */
+  private isHeldPress(event: KeyboardEvent, source: KeySource): boolean {
+    const press = event.key === 'Enter' || (event.key === ' ' && source !== 'search');
+    if (press && event.repeat) {
+      event.preventDefault();
+    }
+    return press && event.repeat;
+  }
+
+  protected onTriggerFocus(): void {
+    this.refresh();
+    this.document.addEventListener('mousedown', this.keepFocusOnLabelPress, true);
+  }
+
+  /** A press on the select's own label must not look like focus leaving. */
+  private readonly keepFocusOnLabelPress = (event: MouseEvent): void => {
+    const target = event.target;
+    if (
+      target instanceof Node &&
+      !this.trigger.contains(target) &&
+      Array.from(this.trigger.labels ?? []).some((label) => label.contains(target))
+    ) {
+      event.preventDefault();
+    }
+  };
+
   protected onTriggerBlur(event: FocusEvent): void {
+    this.document.removeEventListener('mousedown', this.keepFocusOnLabelPress, true);
     this.refresh();
     // Focus moves into the sheet when it opens; it comes back when it closes.
     if (this.open() && this.sheetOpen()) {
@@ -766,7 +829,27 @@ export class CkSelect<T = unknown> extends CkValueControl<T | null> implements C
     if (entering instanceof Node && this.panelElement?.contains(entering)) {
       return;
     }
-    this.touch();
+    if (entering === null) {
+      this.touchIfFocusLeft();
+    } else {
+      this.touch();
+    }
+  }
+
+  /**
+   * Without a `relatedTarget` focus may only be on its way, for example back from a press on a hint
+   * or a gap: decide in the next task.
+   */
+  private touchIfFocusLeft(): void {
+    setTimeout(() => {
+      if (this.destroyed) {
+        return;
+      }
+      const active = this.document.activeElement;
+      if (active !== this.trigger && !(active && this.panelElement?.contains(active))) {
+        this.touch();
+      }
+    });
   }
 
   /** Touched means focus has left the trigger and the list together. */
@@ -795,11 +878,21 @@ export class CkSelect<T = unknown> extends CkValueControl<T | null> implements C
     ) {
       return;
     }
-    this.touch();
+    if (entering !== null) {
+      this.touch();
+    } else if (!this.sheetOpen()) {
+      // A sheet is modal: a press beside it closes it and focus returns to the button.
+      this.touchIfFocusLeft();
+    }
   }
 
   protected onListKeydown(event: KeyboardEvent, source: KeySource): void {
-    if (!this.isDisabled() && !event.isComposing && !hasCommandKey(event)) {
+    if (
+      !this.isDisabled() &&
+      !event.isComposing &&
+      !hasCommandKey(event) &&
+      !this.isHeldPress(event, source)
+    ) {
       this.onOpenKeydown(event, source);
     }
   }
@@ -853,6 +946,10 @@ export class CkSelect<T = unknown> extends CkValueControl<T | null> implements C
         this.close();
         break;
       case 'Tab':
+        // In a sheet Tab stays inside and reaches the Cancel row.
+        if (this.sheetOpen() && source !== 'trigger') {
+          return;
+        }
         // The default action then moves focus on from wherever it lands.
         this.chooseActive();
         this.close();
@@ -863,6 +960,7 @@ export class CkSelect<T = unknown> extends CkValueControl<T | null> implements C
         }
         this.typeaheadMove(event.key);
     }
+    this.keyboardDriven.set(true);
     event.preventDefault();
   }
 

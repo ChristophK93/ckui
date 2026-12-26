@@ -2,8 +2,20 @@ body {
   margin: 0;
 }
 
-/* A field's box is the ring of its control and a menu item shows its focus as a fill and a bar, so the site ring stays off both. */
-:focus-visible:not(:where(.ck-field__main *, .ck-menu-item, .ck-menu-panel__cancel)) {
+/*
+ * These show focus their own way, so the site ring stays off them: a field's box, a menu item (fill
+ * and bar), and the select's list, search field and Cancel row (the option ring, or their own).
+ */
+:focus-visible:not(
+  :where(
+    .ck-field__main *,
+    .ck-menu-item,
+    .ck-menu-panel__cancel,
+    .ck-select-listbox,
+    .ck-select-popup__input,
+    .ck-select-popup__cancel
+  )
+) {
   outline: var(--ck-focus-ring);
   outline-offset: var(--ck-focus-ring-offset);
 }

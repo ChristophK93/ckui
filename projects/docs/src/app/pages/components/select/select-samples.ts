@@ -15,6 +15,7 @@ function component(
     extraCore?: string[];
     extraImports?: string[];
     imports?: string[];
+    styles?: string;
   } = {},
 ): string {
   const core = ['Component', ...(options.signals ? ['signal'] : []), ...(options.extraCore ?? [])];
@@ -42,7 +43,7 @@ function component(
     .join('')}],
   template: \`
 ${indented}
-  \`,
+  \`,${options.styles ? `\n  styles: \`\n${options.styles}\n  \`,` : ''}
 })
 export class ${className} {${options.body ? `\n${options.body}\n` : ''}}`;
 }
@@ -58,8 +59,8 @@ ck-option {
 }`;
 
 /** The same reset, kept away from the select's trigger and options. */
-export const RESET_SCOPED = `/* Keep it off the select's parts: */
-button:not(.ck-select__trigger),
+export const RESET_SCOPED = `/* Keep it off the select's parts, the Cancel row of the sheet included: */
+button:not(.ck-select__trigger):not(.ck-select-popup__cancel),
 ck-option:not(.ck-option) {
   margin: 0;
   padding: 0;
@@ -151,7 +152,8 @@ export const SAMPLES = {
       <span class="meta">{{ item.minutes }} min · {{ item.watts }} W</span>
     </ck-option>
   }
-</ck-select>`,
+</ck-select>
+<p>Session: <output>{{ session() ?? 'none' }}</output></p>`,
     {
       signals: true,
       body: `  protected readonly session = signal<string | null>('sweet-spot');
@@ -160,6 +162,15 @@ export const SAMPLES = {
     { id: 'sweet-spot', name: 'Sweet spot', minutes: 60, watts: 240 },
     { id: 'vo2', name: 'VO2 max', minutes: 45, watts: 320 },
   ];`,
+      styles: `    .name,
+    .meta {
+      display: block;
+    }
+
+    .meta {
+      color: var(--ck-color-fg-muted);
+      font-size: var(--ck-font-size-sm);
+    }`,
     },
   ),
   filter: component(

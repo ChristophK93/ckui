@@ -17,7 +17,9 @@ function naturalWidth(segment: HTMLElement, scale: number): number {
   if (content === null) {
     return width;
   }
-  const gap = parseFloat(view.getComputedStyle(content).columnGap) || 0;
+  const contentStyle = view.getComputedStyle(content);
+  const gap = parseFloat(contentStyle.columnGap) || 0;
+  const padding = width;
   let shown = 0;
   for (const child of Array.from(content.children)) {
     if (view.getComputedStyle(child).display === 'none') {
@@ -33,19 +35,33 @@ function naturalWidth(segment: HTMLElement, scale: number): number {
     width += childWidth / scale + (shown > 0 ? gap : 0);
     shown += 1;
   }
-  return width;
+  // A very short label still takes the content's floor, the target minimum.
+  return Math.max(width, padding + (parseFloat(contentStyle.minInlineSize) || 0));
+}
+
+export interface SegmentedFit {
+  /** The width the segments need side by side, each at its natural width. */
+  readonly needed: number;
+  /** Whether that is more than the group has. */
+  readonly overflows: boolean;
 }
 
 /**
  * Whether the segments, each at its natural width, no longer fit in the group; `null` while the
  * group has no size (not rendered). All sizes are in layout pixels, whatever transform surrounds it.
  */
-export function overflows(group: HTMLElement, segments: readonly HTMLElement[]): boolean | null {
+export function measureFit(
+  group: HTMLElement,
+  segments: readonly HTMLElement[],
+): SegmentedFit | null {
   const rendered = group.getBoundingClientRect().width;
   if (rendered === 0) {
     return null;
   }
   const scale = scaleOf(group);
+  // Stacked labels wrap; they are measured on one line. Nothing is painted in between.
+  group.classList.add('ck-segmented--measuring');
   const needed = segments.reduce((sum, segment) => sum + naturalWidth(segment, scale), 0);
-  return needed > rendered / scale + 0.5;
+  group.classList.remove('ck-segmented--measuring');
+  return { needed, overflows: needed > rendered / scale + 0.5 };
 }

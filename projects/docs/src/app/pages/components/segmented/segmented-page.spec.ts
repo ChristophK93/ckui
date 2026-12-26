@@ -322,7 +322,7 @@ describe('SegmentedPage', () => {
       );
     });
 
-    it('shows the long labels of the phone group in full and cuts the narrow one', async () => {
+    it('shows the long labels of the phone group in full and stacks the narrow one', async () => {
       const element = await render();
       const phone = group(element, 'Programs, phone width');
       const phoneLabels = Array.from(phone.querySelectorAll<HTMLElement>('.ck-segment__label'));
@@ -339,7 +339,11 @@ describe('SegmentedPage', () => {
       );
       await expect.poll(() => narrow.classList.contains('ck-segmented--compact')).toBe(true);
       const labels = Array.from(narrow.querySelectorAll<HTMLElement>('.ck-segment__label'));
-      expect(labels.some((label) => label.scrollWidth > label.clientWidth)).toBe(true);
+      expect(labels.filter((label) => label.scrollWidth > label.clientWidth)).toEqual([]);
+      const tops = Array.from(narrow.querySelectorAll('ck-segment'), (segment) =>
+        Math.round(segment.getBoundingClientRect().top),
+      );
+      expect(new Set(tops).size).toBe(3);
       expect(narrow.scrollWidth).toBeLessThanOrEqual(narrow.clientWidth);
       expect(labels.map((label) => label.textContent)).toEqual([
         'This calendar month',

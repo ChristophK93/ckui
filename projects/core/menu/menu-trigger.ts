@@ -199,13 +199,29 @@ export class CkMenuTrigger {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
-    if (
-      event.isComposing ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')
-    ) {
+    if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) {
+      return;
+    }
+    const arrow = event.key === 'ArrowDown' || event.key === 'ArrowUp';
+    const press = event.key === 'Enter' || event.key === ' ';
+    if (!arrow && !press) {
+      return;
+    }
+    // A held Enter or Space must not open the menu again after an item closed it.
+    if (press && event.repeat) {
+      event.preventDefault();
+      return;
+    }
+    // A loading button says so with aria-disabled and stays focusable.
+    if (this.element.getAttribute('aria-disabled') === 'true') {
+      return;
+    }
+    // A popover closes at once when its button is out of view.
+    if (!this.stateOpen()) {
+      this.element.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    }
+    // Enter and Space go on to click the button.
+    if (press) {
       return;
     }
     event.preventDefault();

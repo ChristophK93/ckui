@@ -490,17 +490,18 @@ describe('CkSelect keyboard', () => {
       expect(host.value()).toBe('watt');
     });
 
-    it('selects on Tab and does not trap the user in the sheet', async () => {
+    it('keeps Tab inside the sheet, without choosing the highlighted option', async () => {
       fakeMedia(true);
       const { fixture, trigger, host } = await start(KIND_SELECT);
       trigger.click();
       await settle(fixture);
       await tap(fixture, listbox()!, 'ArrowDown');
       await tap(fixture, listbox()!, 'ArrowDown');
-      await tap(fixture, listbox()!, 'Tab');
+      const event = press(listbox()!, 'Tab');
       await wait(20);
-      expect(host.value()).toBe('level');
-      expect(popup()).toBeNull();
+      expect(event.defaultPrevented).toBe(false);
+      expect(host.value()).not.toBe('level');
+      expect(popup()).not.toBeNull();
     });
   });
 });

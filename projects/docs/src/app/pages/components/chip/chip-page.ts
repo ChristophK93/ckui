@@ -133,8 +133,8 @@ export class ChipPage {
     },
     {
       name: '--ck-chip-radius',
-      fallback: 'var(--ck-radius-full)',
-      description: 'Corner radius of the chip.',
+      fallback: 'var(--ck-radius-full), at most half a one-line chip',
+      description: 'Corner radius of the chip. A wrapped chip keeps the corners of a one-line one.',
     },
     {
       name: '--ck-chip-group-gap',
@@ -148,7 +148,7 @@ export class ChipPage {
     '--ck-color-surface-hover, --ck-color-surface-active, --ck-focus-ring, --ck-focus-ring-offset',
     '--ck-control-height-sm … --ck-control-height-xl, --ck-control-padding-inline-sm … -xl, --ck-control-font-size-sm … -xl',
     '--ck-font-weight-medium, --ck-font-variant-numeric, --ck-line-height-tight, --ck-radius-full',
-    '--ck-space-1, --ck-space-2, --ck-duration-fast, --ck-ease-standard',
+    '--ck-space-1, --ck-space-2, --ck-target-min, --ck-duration-fast, --ck-ease-standard',
   ];
 
   protected clear(): void {

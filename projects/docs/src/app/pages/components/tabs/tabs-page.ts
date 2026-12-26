@@ -265,6 +265,6 @@ export class TabsPage {
     '--ck-control-height-*, --ck-control-padding-inline-*, --ck-control-font-size-*',
     '--ck-focus-ring, --ck-focus-ring-width, --ck-focus-ring-offset',
     '--ck-space-1, --ck-font-weight-medium, --ck-font-weight-semibold, --ck-font-variant-numeric',
-    '--ck-line-height-tight, --ck-duration-fast, --ck-ease-standard',
+    '--ck-line-height-tight, --ck-target-min, --ck-duration-fast, --ck-ease-standard',
   ];
 }

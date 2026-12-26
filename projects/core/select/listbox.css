@@ -39,6 +39,9 @@
   /* Phone rows are as tall as the control: 44px, 60px at xl. */
   .ck-select-popup--sheet {
     --_ck-popup-row: max(var(--ck-target-min), var(--ck-control-height-md));
+    --_ck-sheet-row: var(--_ck-popup-row);
+    --_ck-sheet-pad-x: var(--_ck-popup-pad-x);
+    --_ck-sheet-font-size: var(--_ck-popup-font-size);
     padding-block-end: env(safe-area-inset-bottom, 0px);
   }
 
@@ -196,6 +199,16 @@
     );
   }
 
+  /* The ring of the keyboard highlight sits inside the row, so the scrolling list cannot clip it. */
+  .ck-select-popup--keyboard .ck-option--active {
+    outline: var(--ck-focus-ring);
+    outline-offset: calc(-1 * var(--ck-focus-ring-width));
+  }
+
+  .ck-select-popup--keyboard:has(.ck-select-popup__cancel:focus) .ck-option--active {
+    outline: none;
+  }
+
   .ck-option--disabled {
     color: var(--ck-color-fg-disabled);
     cursor: not-allowed;
@@ -219,14 +232,28 @@
       color: CanvasText;
     }
 
-    .ck-option--active {
+    /*
+     * Forced text gets a Canvas backplate, which would hide HighlightText. The row is taken out of
+     * the forcing, so it sets every colour it paints, the consumer's own content included.
+     */
+    .ck-option--active,
+    .ck-option--active:not(.ck-option--disabled):hover {
+      forced-color-adjust: none;
       background-color: Highlight;
       background-image: none;
       color: HighlightText;
     }
 
-    .ck-option--active .ck-option__check {
-      color: HighlightText;
+    .ck-option--active * {
+      border-color: currentColor !important;
+      background-color: transparent !important;
+      box-shadow: none !important;
+      color: HighlightText !important;
+      text-shadow: none !important;
+    }
+
+    .ck-select-popup--keyboard .ck-option--active {
+      outline-color: HighlightText;
     }
 
     .ck-option--disabled,

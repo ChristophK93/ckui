@@ -270,7 +270,7 @@ describe('ChipPage', () => {
       expect(inFieldset.getAttribute('aria-pressed')).toBe('false');
     });
 
-    it('cuts the long text inside its container', async () => {
+    it('wraps the long text inside its container', async () => {
       const element = await render();
       const chip = chipNamed(element, 'Long endurance intervals with short recovery');
       const container = chip.closest('.narrow')!;
@@ -278,7 +278,8 @@ describe('ChipPage', () => {
         container.getBoundingClientRect().width + 0.5,
       );
       const label = chip.querySelector<HTMLElement>('.ck-chip__label')!;
-      expect(label.scrollWidth).toBeGreaterThan(label.clientWidth);
+      expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+      expect(chip.getBoundingClientRect().height).toBeGreaterThan(40);
     });
 
     it('clears the chips from code without a click on them', async () => {

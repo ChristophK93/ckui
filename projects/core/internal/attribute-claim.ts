@@ -22,6 +22,19 @@ export class AttributeClaim {
     this.marker = `data-ck-claim-${name}`;
   }
 
+  /** The consumer's own value as of now, whether or not the attribute is claimed. */
+  get consumerValue(): string | null {
+    const current = this.element.getAttribute(this.name);
+    if (this.claimed) {
+      return current === this.ours ? this.theirs : current;
+    }
+    const recorded = this.element.getAttribute(this.marker);
+    if (recorded === null) {
+      return current;
+    }
+    return recorded === 'none' ? null : recorded.slice('value:'.length);
+  }
+
   /** `desired` of `null` releases the attribute. A consumer rewriting it in between is noticed. */
   apply(desired: string | null): void {
     this.write(desired === null ? null : () => desired);

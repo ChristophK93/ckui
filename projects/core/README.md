@@ -238,7 +238,7 @@ and emits, a programmatic change never emits), `size` (`sm`, the default, `md`, 
 to `sm`) and `disabled` (the native attribute; `<fieldset disabled>` blocks and styles the chip the same). The button
 keeps its own `type` (default `button`), `tabindex`, `aria-*` and classes; the chip owns `aria-pressed`. A selected chip
 shows a check before the label (it replaces a projected `ckChipIcon` while on), so the state is never colour alone.
-The label is cut with an ellipsis when it does not fit.
+A label that does not fit wraps and the chip grows; a single very long word breaks.
 
 `ck-chip-group` is a `role="group"` flex row that wraps; give it an `aria-label` or `aria-labelledby`. Development
 builds warn about a chip without a name and a group without one.
@@ -248,7 +248,7 @@ Keyboard: Tab moves between chips, Space or Enter toggles the focused chip. Heig
 `Highlight`; motion stops under `prefers-reduced-motion`. Component tokens: `--ck-chip-bg` (default
 `--ck-color-control`), `--ck-chip-fg` (`--ck-color-fg`), `--ck-chip-border-color` (`--ck-color-control-border`),
 `--ck-chip-selected-bg` (`--ck-color-primary`), `--ck-chip-selected-fg` (`--ck-color-on-primary`), `--ck-chip-radius`
-(`--ck-radius-full`) and `--ck-chip-group-gap` (`--ck-space-2`). Keep the selected fill 3:1 from the unselected one.
+(`--ck-radius-full`, at most half the one-line height, so a wrapped chip keeps its corners off the text) and `--ck-chip-group-gap` (`--ck-space-2`). Keep the selected fill 3:1 from the unselected one.
 
 Global element styles: an unlayered `button { border: …; background: … }` or `svg { inline-size: 100% }` beats the
 layered chip. Keep them off the chip (`button:not(.ck-chip)`) or put resets in a layer declared before ckui:
@@ -328,9 +328,17 @@ with its own 3:1 border, not by colour alone, and it slides to a new selection o
 `--ck-duration-normal` (not under reduced motion, and not when it first appears). A segment is as wide
 as an equal share of the group or its label (with icon and padding), whichever is larger, so a long
 label never cuts a short neighbour's share: its column grows and the others shrink. Only when the
-labels at their natural width cannot fit together does the group switch to equal columns and cut the
-labels with an ellipsis (the full text stays in the accessible name); it never overflows its
-container, and goes back to content widths as soon as there is room, also when only a label, the size or a loading font changes. Component tokens:
+labels at their natural width cannot fit together do the segments stack, each as wide as the control,
+with wrapping labels; the group never overflows its container, and goes back to one row as soon as
+there is room, also when only a label, the size or a loading font changes.
+
+A `<fieldset disabled>` disables the whole group. The group sets `aria-required` and, once it was left or
+its form was submitted, `aria-invalid` from the form, with a danger-coloured border (a thicker
+`CanvasText` border in forced colors); a value you set on either yourself is kept. It shows no
+message: put the error text in an element that is always in the page and has `aria-live="polite"`,
+and link it with `aria-describedby`.
+
+Component tokens:
 `--ck-segmented-bg`, `--ck-segmented-border-color`, `--ck-segmented-fg`,
 `--ck-segmented-indicator-bg`, `--ck-segmented-indicator-fg`, `--ck-segmented-radius`,
 `--ck-segmented-padding` (the gap around the indicator) and `--ck-segmented-padding-inline`
@@ -374,11 +382,13 @@ Keys: closed, `ArrowDown`, `Enter`, `Space` and `Alt+ArrowDown` open on the sele
 or last, `Home` and `End` on the first and last, and typing letters selects the matching option without opening. Open,
 `ArrowDown` / `ArrowUp` move without wrapping, `Home` / `End`, `PageUp` / `PageDown` move by 10, typing jumps ahead (letters
 typed within 500 ms make one search, the same letter again cycles), `Enter` / `Space` / `Alt+ArrowUp` select and close,
-`Escape` closes without a change, and `Tab` selects the highlighted option and moves on. Disabled options are skipped.
+`Escape` closes without a change, and `Tab` selects the highlighted option and moves on (in the sheet on a phone it
+moves to the Cancel row instead). Disabled options are skipped, and a held `Enter` or `Space` acts only once.
 
 What is inside `ck-option` is its row in the list; the button shows its text (a space between neighbouring elements,
 `aria-hidden` parts left out). `<ng-template ckSelectValue let-option>` draws the selected option on the button instead:
-`option.value` and `option.text`. Long text wraps in the list and is cut with an ellipsis on the button. The options are
+`option.value` and `option.text`. Long text wraps in the list. The closed button keeps one line and cuts the value with an
+ellipsis, also with large text on a phone (the open list shows it in full), so keep option texts short. The options are
 projected into the open list, so the closed select still reads the text of the selected one.
 
 `filter` puts a search field at the top of the list (`role="combobox"`, `aria-autocomplete="list"`, named after the select
@@ -390,20 +400,28 @@ closes. New labels: `search`, `resultCount` (`'{count} results'`) and `resultCou
 
 Where there is room the list is a popover under the button (it flips above, stays inside the viewport and is at least
 as wide as the button); on a narrow viewport with a coarse pointer, when it opens, it is a bottom sheet titled with the
-select's name, with full-width rows of at least 44px (60px at `xl`) and a check mark on the selected one. Inside a `ck-field`
+select's name, with full-width rows of at least 44px (60px at `xl`), a check mark on the selected one and a **Cancel** row
+under the list that stays in view (label `cancel`); Cancel, Escape, a swipe and the backdrop close without a change. Inside a `ck-field`
 the select is the field's control: the field draws the box, the floating label (it floats while a value, a placeholder or
 focus is there), the hint and the error, and the select draws no border or fill of its own. The control is touched when
 focus has left the button and the list together.
+
+Outside a `ck-field` the select sets `aria-required` and `aria-invalid` from the form itself and draws the invalid border,
+but shows no message: put the error text in an element that is always in the page and has `aria-live="polite"`, and link it
+with `aria-describedby` on `ck-select`.
 
 Component tokens: `--ck-select-bg`, `--ck-select-border-color` and `--ck-select-radius` (the standalone button; falling back
 to the control tokens), `--ck-listbox-bg`, `--ck-listbox-radius`, `--ck-listbox-shadow`, `--ck-listbox-max-height` (20rem),
 `--ck-option-bg-active`, `--ck-option-bg-selected` and `--ck-option-fg-selected`. The list is drawn in the overlay container,
 outside the select, so set the list and option tokens on `:root` or a theme selector, not on a wrapper. The highlighted
-option has a fill a step stronger than hover; the selected one has its own coloured fill, a heavier weight and a check
-mark, so it never relies on colour alone. In forced colors the highlight is `Highlight` on `HighlightText`.
+option has a fill a step stronger than hover, and a focus ring while the list is driven by the keyboard; the selected one
+has its own coloured fill, a heavier weight and a check mark, so it never relies on colour alone. In forced colors the
+highlight is `Highlight` with `HighlightText`, your own content in that row included.
 
 Global element styles: an unlayered `button { border: … }` or `ck-option { padding: … }` beats the layered parts. Keep them off
-the select (`button:not(.ck-select__trigger)`) or put resets in a layer declared before ckui: `@layer reset, ckui;`.
+the select (`button:not(.ck-select__trigger):not(.ck-select-popup__cancel)`) or put resets in a layer declared before ckui: `@layer reset, ckui;`.
+A global `:focus-visible { outline: … }` also rings the focused list of the sheet; write it as
+`:focus-visible:not(.ck-select-listbox, .ck-select-popup__input, .ck-select-popup__cancel)`.
 
 ## Menu
 
@@ -430,7 +448,8 @@ import { CK_MENU_IMPORTS } from '@ckui/core/menu';
 element and about a button without a name) and works together with `ckButton`. It sets `aria-haspopup="menu"`,
 `aria-expanded` and, while open, `aria-controls`; values you set yourself on those attributes are given back, and an id you
 set is never replaced (a button without one gets an id while the menu is open). It opens on a click, `Enter`, `Space`,
-`ArrowDown` (first item) and `ArrowUp` (last item); a second click closes it. `(menuOpened)` and `(menuClosed)` report each
+`ArrowDown` (first item) and `ArrowUp` (last item); a second click closes it. The arrow keys do nothing while the button has
+`aria-disabled="true"` (a loading button), and opening by key first scrolls the button into view. `(menuOpened)` and `(menuClosed)` report each
 round, and `#t="ckMenuTrigger"` gives `open()`, `close()` and the `isOpen` signal. Items are `button[ckMenuItem]`
 (`role="menuitem"`) with the inputs `disabled` (focusable but inert, `aria-disabled`, never the native attribute) and
 `tone` (`'default'` or `'danger'`); a leading `[ckMenuItemIcon]` is hidden from assistive technology.
@@ -450,7 +469,7 @@ Component tokens: `--ck-menu-bg`, `--ck-menu-radius`, `--ck-menu-shadow`, `--ck-
 `--ck-menu-max-height` (20rem), `--ck-menu-item-bg-active` and `--ck-menu-item-fg-danger` (falls back to
 `--ck-color-danger-fg`, 4.5:1 in both themes). The menu is drawn in the overlay container, outside the button, so set them on
 `:root` or a theme selector, not on a wrapper. The focused item has a fill and a bar at the inline start; in forced colors it is
-`Highlight` on `HighlightText` and a danger item is `CanvasText`, so let its text or icon say what it does. Nothing animates
+`Highlight` with `HighlightText` (a focused disabled item stays `GrayText`, with a ring) and a danger item is `CanvasText`, so let its text or icon say what it does. Nothing animates
 under reduced motion.
 
 Global element styles: an unlayered `button { padding: … }` beats the layered rows. Keep them off the menu

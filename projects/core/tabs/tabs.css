@@ -88,17 +88,20 @@
       background-color var(--ck-duration-fast) var(--ck-ease-standard);
   }
 
-  /* The label is its own block, so consumer text keeps its inline flow and a long one is cut. */
+  /*
+   * The label is its own block, so consumer text keeps its inline flow and a long one is cut. Its
+   * floor keeps a very short tab at the target minimum without letting a full-width one be squeezed.
+   */
   .ck-tab__label {
     display: block;
-    min-inline-size: 0;
+    min-inline-size: max(0px, calc(var(--ck-target-min) - 2 * var(--_ck-tabs-padding-inline)));
     overflow: hidden;
+    text-align: center;
     text-overflow: ellipsis;
   }
 
   .ck-tabs--full-width .ck-tab {
     flex: 1 1 0;
-    min-inline-size: min(max-content, 100%);
   }
 
   /* The underline: drawn by the selected tab itself, so it follows the tab through scrolling,

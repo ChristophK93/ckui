@@ -1,7 +1,13 @@
 import { ApplicationRef, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { FormField, disabled, form } from '@angular/forms/signals';
+import {
+  FormControl,
+  FormGroup,
+  FormsModule,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
+import { FormField, disabled, form, required, submit } from '@angular/forms/signals';
 import { CkSize } from '@ckui/core';
 import { CK_SEGMENTED_IMPORTS } from '@ckui/core/segmented';
 
@@ -74,6 +80,17 @@ export class SegmentedHost {
   });
   /** Every `ngModelChange` and `(valueChange)` the template reports. */
   readonly emitted: (string | null)[] = [];
+  readonly group = new FormGroup({
+    view: new FormControl<string | null>(null, Validators.required),
+  });
+  readonly requiredModel = signal<{ choice: string | null }>({ choice: null });
+  readonly requiredForm = form(this.requiredModel, (path) => {
+    required(path.choice);
+  });
+
+  submitRequired(): void {
+    void submit(this.requiredForm, { action: async () => undefined });
+  }
 }
 
 export function mount(

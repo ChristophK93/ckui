@@ -3,6 +3,10 @@
     --_ck-menu-font-size: var(--ck-control-font-size-md);
     --_ck-menu-pad-x: var(--ck-control-padding-inline-md);
     --_ck-menu-row: var(--ck-target-min);
+    --_ck-sheet-row: var(--_ck-menu-row);
+    --_ck-sheet-pad-x: var(--_ck-menu-pad-x);
+    --_ck-sheet-font-size: var(--_ck-menu-font-size);
+    --_ck-sheet-active: var(--ck-menu-item-bg-active, var(--ck-color-surface-hover));
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
@@ -29,6 +33,7 @@
   /* Phone rows are as tall as the control: 44px under a coarse pointer. */
   .ck-menu-panel--sheet {
     --_ck-menu-row: max(var(--ck-target-min), var(--ck-control-height-md));
+    --_ck-sheet-row: var(--_ck-menu-row);
     padding-block-end: env(safe-area-inset-bottom, 0px);
   }
 
@@ -66,8 +71,7 @@
     max-block-size: none;
   }
 
-  .ck-menu-item,
-  .ck-menu-panel__cancel {
+  .ck-menu-item {
     position: relative;
     display: flex;
     align-items: center;
@@ -114,8 +118,7 @@
   }
 
   @media (hover: hover) {
-    .ck-menu-item:not(.ck-menu-item--disabled):hover,
-    .ck-menu-panel__cancel:hover {
+    .ck-menu-item:not(.ck-menu-item--disabled):hover {
       background-image: linear-gradient(
         var(--ck-color-surface-hover),
         var(--ck-color-surface-hover)
@@ -124,8 +127,7 @@
   }
 
   /* The focused item has a fill and a bar at the inline start, so it never relies on colour alone. */
-  .ck-menu-item:focus-visible,
-  .ck-menu-panel__cancel:focus-visible {
+  .ck-menu-item:focus-visible {
     background-image: linear-gradient(
       var(--ck-menu-item-bg-active, var(--ck-color-surface-hover)),
       var(--ck-menu-item-bg-active, var(--ck-color-surface-hover))
@@ -133,8 +135,7 @@
     outline: none;
   }
 
-  .ck-menu-item:focus-visible::before,
-  .ck-menu-panel__cancel:focus-visible::before {
+  .ck-menu-item:focus-visible::before {
     content: '';
     position: absolute;
     inset-block: 0;
@@ -150,49 +151,61 @@
     border-block-start: 1px solid var(--ck-color-border-subtle);
   }
 
-  /* On a phone the Cancel row stands apart from the items. */
-  .ck-menu-panel__footer {
-    margin-block-start: var(--ck-space-2);
-    padding-block-start: var(--ck-space-2);
-    border-block-start: 1px solid var(--ck-color-border-subtle);
-  }
-
-  .ck-menu-panel__cancel {
-    justify-content: center;
-    font-weight: var(--ck-font-weight-semibold);
-    text-align: center;
-  }
-
   @media (forced-colors: active) {
     .ck-menu-panel--popover {
       border-color: CanvasText;
     }
 
-    .ck-menu-divider,
-    .ck-menu-panel__footer {
+    .ck-menu-divider {
       border-color: CanvasText;
     }
 
     .ck-menu-item,
-    .ck-menu-item--danger,
-    .ck-menu-panel__cancel {
+    .ck-menu-item--danger {
       color: CanvasText;
     }
 
-    .ck-menu-item:focus-visible,
-    .ck-menu-panel__cancel:focus-visible {
+    /*
+     * Forced text gets a Canvas backplate, which would hide HighlightText. The row is taken out of
+     * the forcing, so it sets every colour it paints, the consumer's own content included.
+     */
+    .ck-menu-item.ck-menu-item:focus-visible {
+      forced-color-adjust: none;
       background-color: Highlight;
       background-image: none;
       color: HighlightText;
     }
 
-    .ck-menu-item:focus-visible::before,
-    .ck-menu-panel__cancel:focus-visible::before {
+    .ck-menu-item:focus-visible * {
+      border-color: currentColor !important;
+      background-color: transparent !important;
+      box-shadow: none !important;
+      color: HighlightText !important;
+      text-shadow: none !important;
+    }
+
+    .ck-menu-item:focus-visible::before {
       background: HighlightText;
     }
 
     .ck-menu-item--disabled {
       color: GrayText;
+    }
+
+    /* Focused but disabled: it stays greyed out, and the ring and the bar mark the focus. */
+    .ck-menu-item.ck-menu-item--disabled:focus-visible {
+      background-color: Canvas;
+      color: GrayText;
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+
+    .ck-menu-item--disabled:focus-visible * {
+      color: GrayText !important;
+    }
+
+    .ck-menu-item--disabled:focus-visible::before {
+      background: Highlight;
     }
   }
 }

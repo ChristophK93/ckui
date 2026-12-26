@@ -147,6 +147,7 @@ ck-tab:focus-visible {
 
 .text-input {
   box-sizing: border-box;
+  max-inline-size: calc(100% - var(--ck-space-2));
   margin-inline-start: var(--ck-space-2);
   padding: var(--ck-space-1) var(--ck-space-2);
   border: 1px solid var(--ck-color-control-border);

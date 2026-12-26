@@ -217,11 +217,11 @@ export class SegmentedPage {
 
   protected readonly semanticTokens: readonly string[] = [
     '--ck-color-control, --ck-color-control-border, --ck-color-surface-raised, --ck-color-surface-hover',
-    '--ck-color-fg, --ck-color-fg-muted, --ck-color-fg-disabled, --ck-color-scheme',
+    '--ck-color-fg, --ck-color-fg-muted, --ck-color-fg-disabled, --ck-color-danger, --ck-color-scheme',
     '--ck-control-height-*, --ck-control-padding-inline-*, --ck-control-font-size-*',
     '--ck-control-radius, --ck-focus-ring, --ck-focus-ring-width',
     '--ck-shadow-sm, --ck-space-1, --ck-space-2, --ck-font-weight-medium, --ck-font-variant-numeric',
-    '--ck-line-height-tight, --ck-duration-normal, --ck-ease-standard',
+    '--ck-line-height-tight, --ck-target-min, --ck-duration-normal, --ck-ease-standard',
   ];
 
   protected clearPriority(): void {

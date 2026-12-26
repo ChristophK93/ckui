@@ -51,6 +51,13 @@
   <code>reset</code>) moves the indicator and never counts as a change by the user; only a click or
   a key does.
 </p>
+<p>
+  The group sets <code>aria-required</code> and, once it was left or its form was submitted,
+  <code>aria-invalid</code> from the form, and draws the invalid border; a value you set on either
+  yourself is kept. It shows no message. Put the error text in an element that is always in the page
+  and has <code>aria-live="polite"</code>, fill it while the control is invalid, and link it with
+  <code>aria-describedby</code> on <code>ck-segmented</code>.
+</p>
 
 <h4 id="reactive-forms">Reactive Forms</h4>
 <div class="demo">
@@ -220,10 +227,9 @@
   whichever is larger. A long label makes its own column wider and the others narrower, so nothing
   is cut as long as the labels fit together. The group below sits in a 328px container, the content
   width of a phone at 360px with a 16px page gutter. Only when the labels cannot fit together at
-  all, as in the second group, does the group switch to equal columns and cut them with an ellipsis.
-  The full text stays in the page, so the accessible name is not shortened. The group goes back to
-  content widths as soon as there is room again, and it never grows wider than its container.
-  <code>--ck-segmented-padding-inline</code> gives a tighter control more room.
+  all, as in the second group, do the segments stack, each as wide as the control, and the labels
+  wrap. The group goes back to one row as soon as there is room again, and it never grows wider than
+  its container. <code>--ck-segmented-padding-inline</code> gives a tighter control more room.
 </p>
 <div class="demo demo-column">
   <div class="phone">
@@ -340,8 +346,8 @@
 <p>
   The group gets the classes <code>ck-segmented</code>, <code>ck-segmented--&#123;size&#125;</code>,
   and <code>ck-segmented--has-value</code>, <code>ck-segmented--disabled</code> or
-  <code>ck-segmented--full-width</code> or <code>ck-segmented--compact</code> (equal columns, labels
-  cut) while those apply. A segment gets <code>ck-segment--checked</code> and
+  <code>ck-segmented--full-width</code> or <code>ck-segmented--compact</code> (the segments are
+  stacked) while those apply. A segment gets <code>ck-segment--checked</code> and
   <code>ck-segment--disabled</code>. The value is also available as <code>(valueChange)</code>.
 </p>
 
@@ -411,7 +417,12 @@
   </li>
   <li>
     A disabled group or segment sets <code>aria-disabled</code> and leaves the tab order; the colour
-    change is not the only cue.
+    change is not the only cue. Inside a <code>&lt;fieldset disabled&gt;</code> the whole group is
+    disabled.
+  </li>
+  <li>
+    An invalid group has a border in the danger colour, in forced-colors mode a thicker
+    <code>CanvasText</code> border.
   </li>
   <li>
     A theme whose <code>--ck-color-control-border</code> is transparent must give the indicator a

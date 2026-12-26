@@ -485,7 +485,8 @@ describe('CkChip', () => {
       expect(style.backgroundColor).toBe('rgb(240, 240, 244)');
       expect(style.borderTopColor).toBe('rgb(110, 110, 120)');
       expect(style.color).toBe('rgb(20, 20, 30)');
-      expect(style.borderTopLeftRadius).toBe('9999px');
+      // A pill: half the control height, capped by the full radius.
+      expect(style.borderTopLeftRadius).toBe('16px');
     });
 
     it('fills a selected chip with the primary colour and its on-primary text', async () => {
@@ -705,7 +706,7 @@ describe('CkChip', () => {
       expect(second.left + second.width / 2 - (first.left + first.width / 2)).toBeGreaterThan(24);
     });
 
-    it('cuts a very long label with an ellipsis inside the row and keeps the check and icon sizes', async () => {
+    it('wraps a very long label inside the row and keeps the check and icon sizes', async () => {
       const { fixture, host, root } = mount(
         `<div style="inline-size: 120px"><ck-chip-group aria-label="Category"><button ckChip [(selected)]="selected">${ICON}${'A very long category name '.repeat(5)}</button></ck-chip-group></div>`,
       );
@@ -714,12 +715,11 @@ describe('CkChip', () => {
       const chip = chipOf(root);
       const label = chip.querySelector<HTMLElement>('.ck-chip__label')!;
       expect(chip.getBoundingClientRect().width).toBeLessThanOrEqual(120.5);
-      expect(label.scrollWidth).toBeGreaterThan(label.clientWidth);
-      expect(getComputedStyle(label).textOverflow).toBe('ellipsis');
+      expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
       expect(chip.querySelector('.ck-chip__check')!.getBoundingClientRect().width).toBeGreaterThan(
         10,
       );
-      expect(chip.getBoundingClientRect().height).toBe(32);
+      expect(chip.getBoundingClientRect().height).toBeGreaterThan(32);
     });
 
     it('puts the check before the label in right-to-left text too', async () => {

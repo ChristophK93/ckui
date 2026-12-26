@@ -111,13 +111,33 @@
     pointer-events: none;
   }
 
-  /* The labels do not fit at their natural width: equal columns, labels cut with an ellipsis. */
+  /* The labels do not fit side by side: one column of full-width segments, labels wrapping. */
   .ck-segmented--compact {
+    grid-auto-flow: row;
     grid-auto-columns: minmax(0, 1fr);
+    block-size: auto;
+  }
+
+  /* Keeps the max-content width of the row, so a shrink-to-fit parent can grow back. */
+  .ck-segmented--compact::after {
+    content: '';
+    visibility: hidden;
+    inline-size: var(--_ck-segmented-needed, 0px);
+    max-inline-size: 100%;
+    block-size: 0;
+    pointer-events: none;
   }
 
   .ck-segmented--compact .ck-segment {
     min-inline-size: 0;
+    min-block-size: var(--_ck-segmented-height);
+    padding-block: var(--ck-space-2);
+  }
+
+  /* The column index is the row index here. */
+  .ck-segmented--compact .ck-segmented__indicator {
+    grid-row: var(--_ck-segmented-column, 1) / span 1;
+    grid-column: 1 / span 1;
   }
 
   .ck-segment__content {
@@ -126,7 +146,7 @@
     align-items: center;
     justify-content: center;
     gap: var(--ck-space-2);
-    min-inline-size: 0;
+    min-inline-size: max(0px, calc(var(--ck-target-min) - 2 * var(--_ck-segmented-padding-inline)));
     max-inline-size: 100%;
   }
 
@@ -149,6 +169,17 @@
 
   .ck-segment__label:empty {
     display: none;
+  }
+
+  .ck-segmented--compact .ck-segment__label {
+    overflow: visible;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  /* While the natural width is measured. */
+  .ck-segmented--measuring .ck-segment__label {
+    white-space: nowrap;
   }
 
   .ck-segment--checked {
@@ -179,6 +210,10 @@
     outline-offset: calc(var(--ck-focus-ring-width) * -1);
   }
 
+  .ck-segmented[aria-invalid='true'] {
+    box-shadow: inset 0 0 0 1px var(--ck-color-danger);
+  }
+
   .ck-segmented--disabled,
   .ck-segment--disabled {
     cursor: not-allowed;
@@ -194,6 +229,13 @@
       box-shadow: none;
       outline: 1px solid ButtonText;
       outline-offset: -1px;
+    }
+
+    /* A thicker border is the invalid cue; an outline, so nothing moves. */
+    .ck-segmented[aria-invalid='true']:not(.ck-segmented--disabled) {
+      box-shadow: none;
+      outline: 3px solid CanvasText;
+      outline-offset: -3px;
     }
 
     .ck-segmented__indicator {

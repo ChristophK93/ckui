@@ -168,22 +168,26 @@ import { CK_MENU_IMPORTS } from '@ckui/core/menu';
       #trigger="ckMenuTrigger"
       [ckMenuTrigger]="sortMenu"
       (menuOpened)="opened.set(opened() + 1)"
-      (menuClosed)="open.set(false)"
+      (menuClosed)="closed.set(closed() + 1)"
     >
       Sort by
     </button>
-    <button ckButton (click)="trigger.isOpen() ? trigger.close() : trigger.open()">Toggle</button>
+    <button ckButton (click)="trigger.isOpen() ? trigger.close() : trigger.open('last')">
+      Toggle from outside
+    </button>
     <ng-template #sortMenu>
       <ck-menu>
         <button ckMenuItem>Name</button>
         <button ckMenuItem>Date</button>
+        <button ckMenuItem>Duration</button>
       </ck-menu>
     </ng-template>
+    <p>Opened <output>{{ opened() }}</output> times, closed <output>{{ closed() }}</output> times.</p>
   \`,
 })
 export class MenuEvents {
   protected readonly opened = signal(0);
-  protected readonly open = signal(false);
+  protected readonly closed = signal(0);
 }`,
   reset: `${RESET_BREAKS}
 

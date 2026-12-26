@@ -248,6 +248,6 @@ export class MenuPage {
   protected readonly semanticTokens: readonly string[] = [
     '--ck-color-surface-raised, --ck-color-surface-hover, --ck-color-border-subtle, --ck-color-danger-fg, --ck-color-fg, --ck-color-fg-disabled, --ck-color-focus-ring, --ck-color-scheme',
     '--ck-target-min, --ck-radius-md, --ck-radius-xl, --ck-space-1, --ck-space-2, --ck-shadow-md, --ck-shadow-lg',
-    '--ck-control-height-md, --ck-control-padding-inline-md, --ck-control-font-size-md, --ck-font-weight-semibold, --ck-font-variant-numeric, --ck-line-height-tight',
+    '--ck-control-height-md, --ck-control-padding-inline-md, --ck-control-font-size-md, --ck-font-weight-semibold, --ck-font-variant-numeric, --ck-line-height-tight, --ck-line-height-normal, --ck-font-sans, --ck-font-size-lg',
   ];
 }

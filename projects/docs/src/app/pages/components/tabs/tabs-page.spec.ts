@@ -434,7 +434,18 @@ describe('TabsPage', () => {
 
   describe('table layout', () => {
     afterEach(async () => {
+      document.documentElement.style.removeProperty('font-size');
       await page.viewport(800, 600);
+    });
+
+    it('does not scroll sideways on a phone with text at 200 %', async () => {
+      await page.viewport(390, 844);
+      document.documentElement.style.fontSize = '200%';
+      const element = await render();
+      const input = element.querySelector<HTMLElement>('.text-input')!;
+      const width = document.documentElement.clientWidth;
+      expect(input.getBoundingClientRect().right).toBeLessThanOrEqual(width);
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
     });
 
     it('keeps every row header on one line at 1280px', async () => {
