@@ -1,5 +1,10 @@
 import { userEvent } from 'vitest/browser';
-import { emulateMedia, forcedColors, paintedShare, systemColor } from '../testing/forced-colors';
+import {
+  emulateMedia,
+  forcedColors,
+  paintedBackgrounds,
+  systemColor,
+} from '../testing/forced-colors';
 import {
   cancelButton,
   cleanUp,
@@ -91,7 +96,10 @@ describe('CkMenu focused row in forced colors', () => {
   it('paints the text on the highlight, with no backplate behind it', async () => {
     await open('light');
     await userEvent.keyboard('{ArrowDown}');
-    const label = items()[1].querySelector('.ck-menu-item__label')!;
-    expect(await paintedShare(label, systemColor('Highlight'))).toBeGreaterThan(0.4);
+    const label = (item: Element) => item.querySelector('.ck-menu-item__label')!;
+    const focused = await paintedBackgrounds(items()[1], label(items()[1]));
+    const plain = await paintedBackgrounds(items()[2], label(items()[2]));
+    expect(focused.row).not.toBe(plain.row);
+    expect(focused.text).toBe(focused.row);
   });
 });

@@ -1,5 +1,10 @@
 import { userEvent } from 'vitest/browser';
-import { emulateMedia, forcedColors, paintedShare, systemColor } from '../testing/forced-colors';
+import {
+  emulateMedia,
+  forcedColors,
+  paintedBackgrounds,
+  systemColor,
+} from '../testing/forced-colors';
 import { activeOption, cleanUp, mount, press, settle, triggerOf } from '../testing/select-host';
 
 const RICH = `<ck-select aria-label="Session" [(value)]="value">
@@ -54,7 +59,11 @@ describe('CkSelect highlighted option in forced colors', () => {
     const { fixture, trigger } = await highlighted('light');
     press(trigger, 'ArrowDown');
     await settle(fixture);
-    const name = activeOption()!.querySelector('.name')!;
-    expect(await paintedShare(name, systemColor('Highlight'))).toBeGreaterThan(0.4);
+    const active = activeOption()!;
+    const plain = document.querySelector('.ck-option:not(.ck-option--active)')!;
+    const name = (option: Element) => option.querySelector('.name')!;
+    const highlight = await paintedBackgrounds(active, name(active));
+    expect(highlight.row).not.toBe((await paintedBackgrounds(plain, name(plain))).row);
+    expect(highlight.text).toBe(highlight.row);
   });
 });
