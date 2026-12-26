@@ -146,7 +146,8 @@ describe('anchoredPosition', () => {
   });
 
   it('works inside the visual viewport when the page is zoomed or the keyboard is open', () => {
-    const original = Object.getOwnPropertyDescriptor(window, 'visualViewport')!;
+    // Usually inherited from Window.prototype, so there may be no own property to put back.
+    const original = Object.getOwnPropertyDescriptor(window, 'visualViewport');
     Object.defineProperty(window, 'visualViewport', {
       configurable: true,
       value: { offsetLeft: 100, offsetTop: 50, width: 300, height: 200 },
@@ -158,7 +159,11 @@ describe('anchoredPosition', () => {
       // The cross axis shifts to the visible left edge (100 + 8), not to the layout viewport's.
       expect(anchoredPosition(anchor, bubble, 'below', 8, 4).x).toBe(108);
     } finally {
-      Object.defineProperty(window, 'visualViewport', original);
+      if (original) {
+        Object.defineProperty(window, 'visualViewport', original);
+      } else {
+        delete (window as { visualViewport?: unknown }).visualViewport;
+      }
     }
   });
 
