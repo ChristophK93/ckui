@@ -6,15 +6,17 @@ import {
   Injector,
   ViewEncapsulation,
   afterNextRender,
+  afterRenderEffect,
   computed,
   effect,
   inject,
   input,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { CK_LABELS } from '@ckui/core';
 import { CkButton } from '@ckui/core/button';
-import { CkIcon, CkIconName, CkMedia } from '@ckui/core/internal';
+import { CkIcon, CkIconName, CkMedia, createScrollTabStop } from '@ckui/core/internal';
 import { CkToastTone } from './toast-ref';
 import { CkToastStore, ToastEntry } from './toast-store';
 
@@ -64,12 +66,13 @@ function parseTime(value: string): number {
     '(focusin)': 'onFocusIn()',
     '(focusout)': 'onFocusOut($event)',
     '(pointerdown)': 'onPointerDown($event)',
+    '(keydown)': 'onKeydown($event)',
   },
   template: `
     <span class="ck-toast__icon" aria-hidden="true">
       <ck-icon [name]="iconName()" />
     </span>
-    <div class="ck-toast__text">
+    <div #text class="ck-toast__text">
       @if (content().title; as title) {
         <div class="ck-toast__title">{{ title }}</div>
       }
@@ -114,7 +117,8 @@ export class CkToastItem {
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  private readonly view = this.element.ownerDocument.defaultView as Window;
+  private readonly view = this.element.ownerDocument.defaultView as Window & typeof globalThis;
+  private readonly text = viewChild.required<ElementRef<HTMLElement>>('text');
 
   protected readonly content = computed(() => this.entry().content());
   protected readonly leaving = computed(() => this.entry().phase() === 'leaving');
@@ -147,11 +151,40 @@ export class CkToastItem {
       this.entry().element = this.element;
     });
 
+    // A text that scrolls is a tab stop of its own. Its lines are watched too: past the
+    // maximum height the box stays as it is while they grow.
+    let observer: ResizeObserver | null = null;
+    let tabStop: ((scrolls: boolean) => void) | null = null;
+    afterRenderEffect(() => {
+      this.content();
+      const text = this.text().nativeElement;
+      if (!this.view?.ResizeObserver) {
+        return;
+      }
+      tabStop ??= createScrollTabStop(text);
+      const update = (): void => tabStop!(text.scrollHeight > text.clientHeight + 1);
+      observer?.disconnect();
+      observer = new this.view.ResizeObserver(update);
+      observer.observe(text);
+      for (const line of text.children) {
+        observer.observe(line);
+      }
+      update();
+    });
+    destroyRef.onDestroy(() => observer?.disconnect());
+
     effect(() => {
       if (this.leaving()) {
         untracked(() => afterNextRender(() => this.finishLeaving(), { injector: this.injector }));
       }
     });
+  }
+
+  /** A held Enter or Space dismisses or runs one thing, not the next toast's too. */
+  protected onKeydown(event: KeyboardEvent): void {
+    if (event.repeat && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+    }
   }
 
   protected runAction(): void {

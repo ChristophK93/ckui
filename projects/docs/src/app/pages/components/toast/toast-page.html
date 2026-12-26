@@ -79,7 +79,9 @@
 <h3 id="long">Long content</h3>
 <p>
   Text wraps, also an unbroken word. Past 30% of the screen height the text scrolls inside the card,
-  so the buttons stay on the screen. Keep messages short.
+  so the buttons stay on the screen, and becomes a tab stop for the keyboard. When the toasts
+  together are taller than the screen, the stack scrolls, with the newest one in view. Keep messages
+  short.
 </p>
 <div class="demo">
   <button ckButton type="button" (click)="showLong()">Show a long toast</button>
@@ -222,8 +224,22 @@
   </li>
   <li>
     Swiping a toast sideways dismisses it past a third of its width, or on a quick flick. A drag
-    that ends short springs back, and a mostly vertical drag is left to scroll the page. The swipe
-    is only a shortcut: every toast has a dismiss button, which is at least 44px on a touch screen.
+    that ends short springs back, and a mostly vertical drag is left to scroll. The swipe is only a
+    shortcut: every toast has a dismiss button, which is at least 44px on a touch screen.
+  </li>
+  <li>
+    <strong>Over a sheet.</strong> While a bottom sheet is open (a dialog or drawer on a phone, a
+    select or menu sheet), the stack sits at the top of the screen, below the safe-area inset, so it
+    never covers the buttons at the bottom of the sheet. It goes back when the last sheet closes.
+    Toasts that are showing move without being announced again and keep their timers and focus.
+    Centred dialogs and side panels don't move them.
+  </li>
+  <li>
+    Over a full-height sheet, a toast at the top can cover the title and the close button until it
+    goes away. Avoid toasts that stay over one: <code>duration: null</code>, and a toast with an
+    <code>action</code> or the danger tone that has no <code>duration</code>. A dismissible sheet
+    still closes with <kbd>Escape</kbd>, and any sheet with its own buttons; the toast covers most
+    of the drag handle, so don't count on a drag. Dismissing the toast uncovers it all.
   </li>
   <li>
     The container is exempt from <code>inert</code> and painted above dialogs, so a toast stays
@@ -243,7 +259,11 @@
     The toasts are the last thing in the document, so the keyboard reaches them after the page. A
     toast that holds focus when it closes hands focus on first: to the same button of the next toast
     (else the previous one), else back to the element that had focus before it entered the toasts,
-    else, with a modal dialog open, into the dialog. Focus is never dropped to the page.
+    else, with a modal dialog open, into the dialog, else to what follows that earlier element in
+    the page or to a focusable element around it. Only when there is none of these, or focus did not
+    come from an element of the page, does it end up on the page body. A dialog that a toast's
+    action opened gives focus back to where it was before the toast. A held Enter or Space acts on
+    one toast only.
   </li>
   <li>
     <strong>Global element styles.</strong> A global rule such as

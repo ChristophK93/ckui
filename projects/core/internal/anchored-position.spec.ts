@@ -84,6 +84,33 @@ describe('anchoredPosition', () => {
     expect(anchoredPosition(anchor, bubble, 'below', 8, 4).side).toBe('above');
   });
 
+  for (const direction of ['ltr', 'rtl'] as const) {
+    it(`goes above or below when neither start nor end has room (${direction})`, async () => {
+      // 40px on each side of the anchor, the bubble needs 100.
+      await page.viewport(120, 600);
+      const low = setup('left: 40px; top: 400px', direction);
+      for (const side of ['start', 'end'] as const) {
+        const placed = anchoredPosition(low.anchor, low.bubble, side, 8, 4);
+        expect(placed).toEqual({ side: 'above', x: 10, y: 400 - 4 - 30 });
+      }
+      document.body.replaceChildren();
+      const high = setup('left: 40px; top: 100px', direction);
+      expect(anchoredPosition(high.anchor, high.bubble, 'end', 8, 4)).toEqual({
+        side: 'below',
+        x: 10,
+        y: 124,
+      });
+    });
+  }
+
+  it('stays inside the viewport when no side has room at all', async () => {
+    await page.viewport(120, 60);
+    const { anchor, bubble } = setup('left: 40px; top: 20px');
+    const placed = anchoredPosition(anchor, bubble, 'start', 8, 4);
+    expect(placed.y).toBeGreaterThanOrEqual(8);
+    expect(placed.y).toBeLessThanOrEqual(60 - 8 - 30);
+  });
+
   it('shifts along the cross axis to stay a margin inside the viewport', () => {
     const left = setup('left: 0; top: 300px');
     expect(anchoredPosition(left.anchor, left.bubble, 'above', 8, 4).x).toBe(8);

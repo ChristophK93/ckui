@@ -45,17 +45,20 @@
   .ck-dialog {
     --_ck-dialog-padding: var(--ck-dialog-padding, var(--ck-space-6));
     --_ck-dialog-padding-top: var(--_ck-dialog-padding);
+    --_ck-dialog-padding-bottom: var(--_ck-dialog-padding);
+    --_ck-dialog-surface: var(--ck-dialog-bg, var(--ck-color-surface-raised));
     position: relative;
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
     min-block-size: 0;
     padding: var(--_ck-dialog-padding);
-    padding-block-start: var(--_ck-dialog-padding-top);
+    padding-block: var(--_ck-dialog-padding-top) var(--_ck-dialog-padding-bottom);
   }
 
   .ck-dialog--sheet {
     --_ck-dialog-padding: var(--ck-dialog-padding, var(--ck-space-4));
+    --_ck-dialog-padding-bottom: calc(var(--_ck-dialog-padding) + env(safe-area-inset-bottom, 0px));
     padding-block-end: calc(var(--_ck-dialog-padding) + env(safe-area-inset-bottom, 0px));
   }
 
@@ -92,6 +95,59 @@
     position: absolute;
     inset-block-start: var(--_ck-dialog-padding-top);
     inset-inline-end: var(--_ck-dialog-padding);
+  }
+
+  /* Title and actions leave the body too little room, or there is no body: everything scrolls. */
+  .ck-dialog--scrolls > .ck-dialog__content {
+    margin-block: calc(-1 * var(--_ck-dialog-padding-top))
+      calc(-1 * var(--_ck-dialog-padding-bottom));
+    margin-inline: calc(-1 * var(--_ck-dialog-padding));
+    padding-block: var(--_ck-dialog-padding-top) var(--_ck-dialog-padding-bottom);
+    padding-inline: var(--_ck-dialog-padding);
+    border-radius: var(--ck-radius-lg);
+    overflow-y: auto;
+    overflow-wrap: break-word;
+    overscroll-behavior: contain;
+  }
+
+  .ck-dialog--has-close.ck-dialog--no-title.ck-dialog--scrolls > .ck-dialog__content {
+    padding-block-start: calc(var(--_ck-dialog-padding-top) + var(--ck-control-height-md));
+  }
+
+  .ck-dialog__content:focus-visible {
+    outline: var(--ck-focus-ring);
+    outline-offset: calc(-1 * var(--ck-focus-ring-width, 2px));
+  }
+
+  .ck-dialog--scrolls > .ck-dialog__content > * {
+    flex-shrink: 0;
+  }
+
+  /* One scroller, not two: a body inside it takes its full height. */
+  .ck-dialog--scrolls .ck-dialog-body {
+    flex: none;
+    min-block-size: auto;
+    overflow: visible;
+  }
+
+  .ck-dialog--measuring .ck-dialog-body {
+    margin-block: 0;
+    padding-block: 0;
+  }
+
+  /* The content passes under the close button. */
+  .ck-dialog--scrolls > .ck-dialog__close {
+    background-color: var(--_ck-dialog-surface);
+  }
+
+  @media (hover: hover) {
+    .ck-dialog--scrolls > .ck-dialog__close:hover {
+      background-color: var(--_ck-dialog-surface);
+      background-image: linear-gradient(
+        var(--ck-color-surface-hover),
+        var(--ck-color-surface-hover)
+      );
+    }
   }
 
   .ck-dialog__title {

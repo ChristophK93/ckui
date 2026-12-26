@@ -146,6 +146,40 @@ describe('CkToast focus when a toast closes', () => {
     ).toBe(true);
   });
 
+  it('goes on to the next element of the page when the one it came from is gone', () => {
+    const toast = setup();
+    const after = document.createElement('button');
+    document.body.prepend(after);
+    const before = opener();
+    const ref = toast.show({ message: 'a', duration: null });
+    flush();
+    before.focus();
+    dismissOf(toastItems()[0]).focus();
+    before.remove();
+    ref.dismiss();
+    flush();
+    expect(document.activeElement).toBe(after);
+  });
+
+  it('goes to a focusable ancestor when nothing follows the element that is gone', () => {
+    const toast = setup();
+    const main = document.createElement('main');
+    main.tabIndex = -1;
+    const list = document.createElement('div');
+    const before = document.createElement('button');
+    list.append(before);
+    main.append(list);
+    document.body.prepend(main);
+    const ref = toast.show({ message: 'a', duration: null });
+    flush();
+    before.focus();
+    dismissOf(toastItems()[0]).focus();
+    list.remove();
+    ref.dismiss();
+    flush();
+    expect(document.activeElement).toBe(main);
+  });
+
   it('skips an origin that is not focusable any more', () => {
     const toast = setup();
     const before = opener();
@@ -171,6 +205,34 @@ describe('CkToast focus when a toast closes', () => {
     flush();
     expect(document.activeElement).toBe(before);
   });
+
+  for (const how of ['click', 'Enter'] as const) {
+    it(`returns to where it was before the toast when its action (${how}) opened a dialog`, async () => {
+      const toast = setup();
+      const before = opener();
+      let handle: ReturnType<CkOverlayHost['open']> | undefined;
+      const open = () => {
+        handle = TestBed.inject(CkOverlayHost).open(DialogStub, {
+          mode: 'modal',
+          ariaLabel: 'Dialog',
+        });
+      };
+      toast.show({ message: 'a', duration: null, action: { label: 'Undo', run: open } });
+      flush();
+      before.focus();
+      actionOf(toastItems()[0]).focus();
+      if (how === 'click') {
+        await userEvent.click(actionOf(toastItems()[0]));
+      } else {
+        await userEvent.keyboard('{Enter}');
+      }
+      await handle!.opened;
+      await settle();
+      expect(toastItems()).toHaveLength(0);
+      await handle!.close();
+      expect(document.activeElement).toBe(before);
+    });
+  }
 
   describe('with a modal overlay open', () => {
     async function openSheet() {

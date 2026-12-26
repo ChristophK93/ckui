@@ -101,7 +101,7 @@ import { CK_TOOLTIP_IMPORTS } from '@ckui/core/tooltip';
       ${icon('settings')}
     </button>
     <ck-dialog-actions>
-      <button ckButton ckDialogClose>Done</button>
+      <button ckButton ckDialogInitialFocus ckDialogClose>Done</button>
     </ck-dialog-actions>
   \`,
 })

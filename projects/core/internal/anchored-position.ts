@@ -46,9 +46,10 @@ function clamp(value: number, low: number, high: number): number {
 
 /**
  * Places `bubble` next to `anchor` on the preferred side, `gap` pixels away. Without room on that
- * side it takes the opposite one (or, with room on neither, the side with more room), and along the
- * other axis it shifts to stay `margin` pixels inside the viewport. The bubble has to be rendered, and
- * must not be scaled: its size is read from its box.
+ * side it takes the opposite one (or, with room on neither, the side with more room; `start` and
+ * `end` without room on either go above or below), and along the other axis it shifts to stay
+ * `margin` pixels inside the viewport. The bubble has to be rendered, and must not be scaled: its
+ * size is read from its box.
  */
 export function anchoredPosition(
   anchor: HTMLElement,
@@ -88,12 +89,21 @@ export function anchoredPosition(
 
   const preferred = side;
   const opposite = OPPOSITE[side];
-  const used = spare(preferred) >= 0 || spare(preferred) >= spare(opposite) ? preferred : opposite;
+  // Beside the anchor the bubble cannot be shifted into view: without room there it goes above or
+  // below, whichever has more.
+  const crowded = (side === 'start' || side === 'end') && spare('start') < 0 && spare('end') < 0;
+  let used = spare(preferred) >= 0 || spare(preferred) >= spare(opposite) ? preferred : opposite;
+  if (crowded) {
+    used = spare('above') >= spare('below') ? 'above' : 'below';
+  }
 
   let x: number;
   let y: number;
   if (used === 'above' || used === 'below') {
     y = used === 'above' ? rect.top - gap - height : rect.bottom + gap;
+    if (crowded) {
+      y = clamp(y, inner.top, inner.bottom - height);
+    }
     x = clamp(rect.left + rect.width / 2 - width / 2, inner.left, inner.right - width);
   } else {
     const toLeft = (used === 'start') !== rtl;

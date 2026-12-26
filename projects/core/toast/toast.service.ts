@@ -9,6 +9,7 @@ import {
   createComponent,
   inject,
 } from '@angular/core';
+import { CkFocusReturn, rememberFocusPlace, setFocusStandIn } from '@ckui/core/internal';
 import { CkToastHost } from './toast-host';
 import { CkToastOptions, CkToastRef } from './toast-ref';
 import { CkToastStore, ToastEntry } from './toast-store';
@@ -31,12 +32,15 @@ export class CkToast {
   private hostElement: HTMLElement | null = null;
   /** The element that had focus before it entered the toast host, where it goes back to. */
   private focusOrigin: HTMLElement | null = null;
+  /** The same, or the next best place in the page when that element is gone. */
+  private returnToOrigin: CkFocusReturn | null = null;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
       this.store.teardown();
       this.hostElement?.removeEventListener('focusin', this.onFocusIn);
       this.focusOrigin = null;
+      this.returnToOrigin = null;
       this.host?.destroy();
       this.hostElement?.remove();
       this.host = null;
@@ -82,17 +86,24 @@ export class CkToast {
     const origin = event.relatedTarget;
     if (origin instanceof HTMLElement && !this.hostElement?.contains(origin)) {
       this.focusOrigin = origin;
+      this.returnToOrigin = rememberFocusPlace(origin);
     }
   };
 
   /**
    * A toast that holds focus is about to leave: focus goes to the same button of the next toast
-   * (else the previous one), else back to where it came from, else into the open modal overlay.
-   * Without any of these focus is left alone.
+   * (else the previous one), else back to where it came from, else into the open modal overlay,
+   * else to what follows the element it came from. Without any of these focus is left alone.
    */
   private moveFocusAway(entry: ToastEntry): void {
     const host = this.hostElement;
     const active = this.document.activeElement;
+    // A dialog that the action opened gives focus back to a button that will be gone by then.
+    if (this.returnToOrigin) {
+      for (const button of entry.element?.querySelectorAll('button') ?? []) {
+        setFocusStandIn(button, this.returnToOrigin);
+      }
+    }
     if (!host || !entry.element || !active || !entry.element.contains(active)) {
       return;
     }
@@ -124,7 +135,9 @@ export class CkToast {
       if (!this.tryFocus(modal.querySelector<HTMLElement>(FOCUSABLE))) {
         this.tryFocus(modal);
       }
+      return;
     }
+    this.returnToOrigin?.();
   }
 
   private tryFocus(element: HTMLElement | null | undefined): boolean {

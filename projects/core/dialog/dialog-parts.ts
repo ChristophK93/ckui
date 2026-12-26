@@ -13,7 +13,7 @@ import {
   untracked,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { createCkId } from '@ckui/core/internal';
+import { createCkId, createScrollTabStop } from '@ckui/core/internal';
 import { CK_DIALOG_CONTEXT, CkDialogRef } from '@ckui/core/internal/dialog';
 
 /** Marks a heading as the title of the dialog: it names the dialog (`aria-labelledby`). */
@@ -63,21 +63,16 @@ export class CkDialogDescription {
 export class CkDialogBody {
   constructor() {
     const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-    const renderer = inject(Renderer2);
     const destroyRef = inject(DestroyRef);
-    let ownTabindex = false;
+    const tabStop = createScrollTabStop(element);
 
     // A region that scrolls must be reachable by keyboard, but only while it actually scrolls.
-    const update = (): void => {
-      const scrolls = element.scrollHeight > element.clientHeight + 1;
-      if (scrolls && !element.hasAttribute('tabindex')) {
-        renderer.setAttribute(element, 'tabindex', '0');
-        ownTabindex = true;
-      } else if (!scrolls && ownTabindex) {
-        renderer.removeAttribute(element, 'tabindex');
-        ownTabindex = false;
-      }
-    };
+    // Without overflow of its own (the whole content scrolls) it never does.
+    const update = (): void =>
+      tabStop(
+        element.scrollHeight > element.clientHeight + 1 &&
+          element.ownerDocument.defaultView?.getComputedStyle(element).overflowY !== 'visible',
+      );
 
     if (isPlatformBrowser(inject(PLATFORM_ID))) {
       afterNextRender(() => {

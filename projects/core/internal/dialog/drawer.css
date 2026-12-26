@@ -57,6 +57,7 @@
   /* Two classes: beats the dialog's own padding rules, which share the container. */
   .ck-drawer-panel .ck-dialog {
     --_ck-dialog-padding: var(--ck-drawer-padding, var(--ck-space-6));
+    --_ck-dialog-surface: var(--ck-drawer-bg, var(--ck-color-surface-raised));
   }
 
   .ck-drawer-panel .ck-dialog--sheet {
@@ -65,6 +66,6 @@
 
   .ck-drawer-panel .ck-dialog--side {
     --_ck-dialog-padding-top: calc(var(--_ck-dialog-padding) + env(safe-area-inset-top, 0px));
-    padding-block-end: calc(var(--_ck-dialog-padding) + env(safe-area-inset-bottom, 0px));
+    --_ck-dialog-padding-bottom: calc(var(--_ck-dialog-padding) + env(safe-area-inset-bottom, 0px));
   }
 }

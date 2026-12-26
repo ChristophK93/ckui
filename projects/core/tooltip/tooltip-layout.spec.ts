@@ -141,9 +141,11 @@ describe('CkTooltip layout', () => {
       expect(rect(right.bubble).left).toBeGreaterThanOrEqual(8);
       right.fixture.destroy();
       cleanUp();
-      const side = await open(
-        await setup(FIXED('left: 100px; top: 0', 'ckTooltipPosition="end"', LONG)),
-      );
+      const mounted = await setup(FIXED('left: 100px; top: 0', 'ckTooltipPosition="end"', LONG));
+      // Narrow enough to fit beside the host, and by that much taller than it.
+      document.documentElement.style.setProperty('--ck-tooltip-max-width', '120px');
+      const side = await open(mounted);
+      expect(side.bubble.classList.contains('ck-tooltip--end')).toBe(true);
       expect(rect(side.bubble).top).toBe(8);
     });
 

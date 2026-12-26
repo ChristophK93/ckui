@@ -1,7 +1,7 @@
 import { InteractivityChecker } from '@angular/cdk/a11y';
 import { Overlay, OverlayContainer, OverlayRef, ScrollStrategy } from '@angular/cdk/overlay';
 import { ComponentPortal, ComponentType, Portal, TemplatePortal } from '@angular/cdk/portal';
-import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, Location, isPlatformBrowser } from '@angular/common';
 import {
   DestroyRef,
   Injectable,
@@ -13,10 +13,14 @@ import {
   inject,
 } from '@angular/core';
 import {
+  CkFocusReturn,
   CkFocusTrap,
   CkFocusTrapFactory,
   CkInert,
   CkMedia,
+  CkSheetState,
+  focusStandIn,
+  rememberFocusPlace,
   tokenPixels,
 } from '@ckui/core/internal';
 import { CkOverlayPane } from './overlay-pane';
@@ -26,7 +30,7 @@ import { VIEWPORT_HEIGHT, createViewportFollower } from './visual-viewport';
 
 export type CkOverlayMode = 'auto' | 'modal' | 'sheet' | 'side' | 'popover';
 export type CkOverlayDismissReason =
-  'escape' | 'backdrop' | 'swipe' | 'outside' | 'focusout' | 'detached';
+  'escape' | 'backdrop' | 'swipe' | 'outside' | 'focusout' | 'detached' | 'navigation';
 
 type ResolvedMode = Exclude<CkOverlayMode, 'auto'>;
 
@@ -70,9 +74,10 @@ export interface CkOverlayConfig {
   ariaLabelledBy?: string;
   ariaDescribedBy?: string;
   /**
-   * Called when the user asks to dismiss (Escape, backdrop, swipe, outside, focusout, detached) a dismissible overlay. It is
-   * expected to call `handle.close()` straight away; without it the host closes the overlay itself.
-   * A sheet that is still open after a swipe snaps back.
+   * Called when the user asks to dismiss (Escape, backdrop, swipe, outside, focusout, detached) a
+   * dismissible overlay, and for every overlay, dismissible or not, when the user goes Back or
+   * Forward (`navigation`). It is expected to call `handle.close()` straight away; without it the
+   * host closes the overlay itself. A sheet that is still open after a swipe snaps back.
    */
   onDismissRequest?: (reason: CkOverlayDismissReason) => void;
   /**
@@ -159,6 +164,36 @@ function createMotion(media: CkMedia, view: Window, panel: HTMLElement) {
   return { motion, play, finished };
 }
 
+/**
+ * A held Enter or Space may be the key that opened the overlay: it activates nothing in it. The
+ * guard ends with the first press or release that is not a repeat.
+ */
+function ignoreHeldPress(panel: HTMLElement): void {
+  const isPress = (event: KeyboardEvent): boolean => event.key === 'Enter' || event.key === ' ';
+  const end = (): void => {
+    panel.removeEventListener('keydown', onKeydown, true);
+    panel.removeEventListener('keyup', onKeyup, true);
+  };
+  const onKeydown = (event: KeyboardEvent): void => {
+    if (!isPress(event)) {
+      return;
+    }
+    if (event.repeat) {
+      event.preventDefault();
+      event.stopPropagation();
+    } else {
+      end();
+    }
+  };
+  const onKeyup = (event: KeyboardEvent): void => {
+    if (isPress(event)) {
+      end();
+    }
+  };
+  panel.addEventListener('keydown', onKeydown, true);
+  panel.addEventListener('keyup', onKeyup, true);
+}
+
 function describePanel(panel: HTMLElement, config: CkOverlayConfig, role: string): void {
   if (role !== 'none') {
     panel.setAttribute('role', role);
@@ -191,7 +226,12 @@ export class CkOverlayHost {
   private readonly document = inject(DOCUMENT);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly pendingTasks = inject(PendingTasks);
+  private readonly location = inject(Location);
+  private readonly sheets = inject(CkSheetState);
   private readonly viewport = createViewportFollower(this.document.defaultView);
+  /** Where each opener sat in the page, in case it cannot take focus back later. */
+  private readonly places = new WeakMap<HTMLElement, CkFocusReturn>();
+  private navigation: ReturnType<Location['subscribe']> | null = null;
 
   /** Open overlays, topmost last. A closing overlay has already left it. */
   private readonly stack: Entry[] = [];
@@ -304,6 +344,11 @@ export class CkOverlayHost {
     // The opener is recorded before the background turns inert; inert would blur it.
     const opener =
       this.document.activeElement instanceof HTMLElement ? this.document.activeElement : null;
+    if (opener) {
+      this.places.set(opener, rememberFocusPlace(opener));
+    }
+    ignoreHeldPress(panel);
+    const releaseSheet = sheet ? this.sheets.hold() : () => undefined;
     const trap: CkFocusTrap = this.focusTraps.create(panel);
     const activation = trap.activate(config.initialFocus, config.autoFocus ?? true);
 
@@ -378,6 +423,7 @@ export class CkOverlayHost {
         return;
       }
       released = true;
+      releaseSheet();
       // A popover above this overlay would be left floating over nothing.
       this.closePopoversAbove(entry);
       entry.state = 'closing';
@@ -766,7 +812,18 @@ export class CkOverlayHost {
         return;
       }
     }
-    top?.overlayRef.overlayElement.focus({ preventScroll: true });
+    // A button of a toast that is gone stands for where focus was before the toast.
+    if ([...closed.openers].reverse().some((candidate) => focusStandIn(candidate))) {
+      return;
+    }
+    if (top) {
+      top.overlayRef.overlayElement.focus({ preventScroll: true });
+      return;
+    }
+    const now = this.document.activeElement;
+    if (!now || now === this.document.body || closed.overlayRef.overlayElement.contains(now)) {
+      [...closed.openers].reverse().some((candidate) => this.places.get(candidate)?.() ?? false);
+    }
   }
 
   /** Full height, flush against the physical left or right edge. */
@@ -815,6 +872,9 @@ export class CkOverlayHost {
       return;
     }
     this.listening = active;
+    this.navigation?.unsubscribe();
+    // Back and Forward only: navigation by the app itself is not reported here.
+    this.navigation = active ? this.location.subscribe(this.onNavigation) : null;
     if (active) {
       this.document.addEventListener('keydown', this.onKeydown);
       this.document.addEventListener('pointerdown', this.onPointerdown, true);
@@ -874,7 +934,19 @@ export class CkOverlayHost {
     const top = this.stack.at(-1);
     if (top?.dismissible) {
       event.preventDefault();
-      top.dismiss('escape');
+      // A held key closes one layer, not one per repeat.
+      if (!event.repeat) {
+        top.dismiss('escape');
+      }
+    }
+  };
+
+  /** The page behind is another one now: everything closes, `dismissible: false` included. */
+  private readonly onNavigation = (): void => {
+    for (const entry of [...this.stack].reverse()) {
+      if (entry.state === 'open') {
+        entry.dismiss('navigation');
+      }
     }
   };
 }

@@ -126,6 +126,8 @@ export class CkTooltip {
   private fromTouch = false;
   private focusShown = false;
   private pointerFocus = false;
+  private unwatchPointerFocus: (() => void) | null = null;
+  private pointerFocusTimer: ReturnType<typeof setTimeout> | null = null;
   private margin = 8;
   private gap = 4;
   private warned = false;
@@ -160,6 +162,7 @@ export class CkTooltip {
       this.destroyed = true;
       this.hide();
       this.endPress();
+      this.stopWatchingPointerFocus();
       this.unmount();
       this.element.removeEventListener('click', this.onClickCapture, true);
       this.element.removeEventListener('auxclick', this.onClickCapture, true);
@@ -223,6 +226,7 @@ export class CkTooltip {
     this.dropClickGuard();
     // A text input matches :focus-visible on every focus; this press's focus is not a keyboard one.
     this.pointerFocus = true;
+    this.watchPointerFocus(event.pointerId);
     if (event.pointerType === 'touch') {
       this.beginPress(event);
       return;
@@ -265,6 +269,46 @@ export class CkTooltip {
   protected onKeydown(): void {
     this.pointerFocus = false;
     this.dropClickGuard();
+  }
+
+  /**
+   * A press need not give focus (Safari's buttons, a prevented `mousedown`): once it is over, the
+   * next focus counts as the keyboard's again. A tap's focus arrives after its `pointerup`, so that
+   * one waits as long as its click may; any key ends the wait.
+   */
+  private watchPointerFocus(pointerId: number): void {
+    this.stopWatchingPointerFocus();
+    const end = (event: PointerEvent): void => {
+      if (event.pointerId !== pointerId) {
+        return;
+      }
+      const tap = event.type === 'pointerup' && event.pointerType === 'touch';
+      this.pointerFocusTimer = setTimeout(
+        () => {
+          this.stopWatchingPointerFocus();
+          this.pointerFocus = false;
+        },
+        tap ? CLICK_GUARD : 0,
+      );
+    };
+    const onKey = (): void => {
+      this.stopWatchingPointerFocus();
+      this.pointerFocus = false;
+    };
+    this.document.addEventListener('pointerup', end, true);
+    this.document.addEventListener('pointercancel', end, true);
+    this.document.addEventListener('keydown', onKey, true);
+    this.unwatchPointerFocus = () => {
+      this.document.removeEventListener('pointerup', end, true);
+      this.document.removeEventListener('pointercancel', end, true);
+      this.document.removeEventListener('keydown', onKey, true);
+    };
+  }
+
+  private stopWatchingPointerFocus(): void {
+    this.clearTimer('pointerFocusTimer');
+    this.unwatchPointerFocus?.();
+    this.unwatchPointerFocus = null;
   }
 
   protected dropClickGuard(): void {
@@ -592,7 +636,13 @@ export class CkTooltip {
   }
 
   private clearTimer(
-    name: 'showTimer' | 'hideTimer' | 'touchHideTimer' | 'pressTimer' | 'guardTimer',
+    name:
+      | 'showTimer'
+      | 'hideTimer'
+      | 'touchHideTimer'
+      | 'pressTimer'
+      | 'guardTimer'
+      | 'pointerFocusTimer',
   ): void {
     const timer = this[name];
     if (timer !== null) {

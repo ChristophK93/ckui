@@ -58,8 +58,9 @@
   <code>side</code> picks the edge. <code>end</code>, the default, is the right edge in a
   left-to-right page and the left edge in a right-to-left one; <code>start</code> is the other. The
   panel slides in from its edge, fills the height of the screen and keeps its content out of display
-  cut-outs. Only the body scrolls when the content is taller than the screen. A side panel has no
-  swipe: close it with Escape, the backdrop or the close button.
+  cut-outs. Only the body scrolls when the content is taller than the screen; where the title and
+  the actions would leave it less than three lines, or without a body, the whole content scrolls. A
+  side panel has no swipe: close it with Escape, the backdrop or the close button.
 </p>
 <div class="demo">
   <button ckButton type="button" (click)="openAt('start')">Open from the start</button>
@@ -205,13 +206,28 @@
   <li>
     Initial focus goes to the element with <code>ckDialogInitialFocus</code>. Without one it goes to
     the first tabbable element of the content, never the close button, which comes last in the tab
-    order. A drawer with nothing to press focuses the panel itself.
+    order. A drawer with nothing to press focuses the panel itself. Where the whole content scrolls
+    and that first element is further down, the content itself is focused and the drawer opens at
+    the top, as the APG advises for long dialogs.
   </li>
   <li>
     Focus is trapped while the drawer is open and the page behind it is inert, so neither Tab nor a
     screen reader's virtual cursor leaves. When it closes, focus returns to the element that opened
-    it. If the opener is gone, move focus yourself after <code>ref.closed</code> resolves, to a
-    sensible place such as the list the opener belonged to.
+    it. If the opener is gone or disabled, focus goes to what follows it in the page, or to a
+    focusable element around it, whichever is nearer. When there is neither, it ends up on the page
+    body. Move it yourself after <code>ref.closed</code> resolves if another place makes more sense.
+  </li>
+  <li>
+    <strong>Back and Forward.</strong> When the user goes Back or Forward in the browser, every open
+    drawer closes without a result, also one with <code>dismissible: false</code>, because the page
+    it belonged to is gone. So does one after a link to a <code>#fragment</code>, which the browser
+    reports the same way. Navigation your app starts itself (the router, a redirect after a timeout)
+    leaves drawers open: call <code>closeAll()</code> there.
+  </li>
+  <li>
+    Every drawer needs a visible control that closes it: the close button, or one of your own in the
+    content when you set <code>closeButton: false</code>. A swipe or a tap beside a sheet is not
+    enough (WCAG 2.5.7).
   </li>
   <li>
     A dialog opened from a drawer, for example a confirmation, sits above it. The drawer is inert

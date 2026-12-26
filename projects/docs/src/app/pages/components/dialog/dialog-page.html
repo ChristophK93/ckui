@@ -69,7 +69,10 @@
 <p>
   When the content is taller than the screen, only <code>ck-dialog-body</code> scrolls. The title
   row and the actions stay in view. The body becomes a tab stop while it scrolls, so a keyboard user
-  can reach all of it, and it is never the element that takes focus when the dialog opens.
+  can reach all of it, and it is never the element that takes focus when the dialog opens. On a very
+  short screen or with large text, where the title and the actions would leave the body less than
+  three lines, the whole content scrolls instead, so everything stays reachable; the close button
+  stays where it is. The same happens to long content without a <code>ck-dialog-body</code>.
 </p>
 <div class="demo">
   <button ckButton type="button" (click)="readTerms()">Read the terms</button>
@@ -226,15 +229,33 @@
     Initial focus goes to the element with <code>ckDialogInitialFocus</code>. Without one it goes to
     the first tabbable element of the content, never the close button, which comes last in the tab
     order. A dialog with nothing to press focuses the panel itself, so focus does not stay on the
-    page behind it.
+    page behind it. Where the whole content scrolls and that first element is further down, the
+    content itself is focused and the dialog opens at the top, as the APG advises for long dialogs.
   </li>
   <li>
     Focus is trapped while the dialog is open and the page behind it is inert, so neither Tab nor a
     screen reader's virtual cursor leaves. When a dialog closes, focus returns to the element that
     opened it. When a second dialog closes, it goes to the dialog underneath. If the opener is gone
-    and no dialog is underneath, focus ends up on the page body: move it yourself in your
-    <code>closed</code> handler, or after <code>ref.closed</code> resolves, to a sensible place such
-    as the list the opener belonged to.
+    or disabled and no dialog is underneath, focus goes to what follows it in the page, or to a
+    focusable element around it, whichever is nearer. When there is neither, it ends up on the page
+    body. Move it yourself in your <code>closed</code> handler, or after
+    <code>ref.closed</code> resolves, if another place makes more sense.
+  </li>
+  <li>
+    <strong>Back and Forward.</strong> When the user goes Back or Forward in the browser, every open
+    dialog closes without a result, also one with <code>dismissible: false</code>, because the page
+    it belonged to is gone. So does one after a link to a <code>#fragment</code>, which the browser
+    reports the same way. Navigation your app starts itself (the router, a redirect after a timeout)
+    leaves dialogs open: call <code>closeAll()</code> there.
+  </li>
+  <li>
+    Every dialog needs a visible control that closes it: the close button, or one of your own in the
+    content when you set <code>closeButton: false</code>. A swipe or a tap beside a sheet is not
+    enough (WCAG 2.5.7).
+  </li>
+  <li>
+    Holding Enter or Space on the button that opens a dialog opens it and presses nothing inside,
+    and a held Escape closes one layer only.
   </li>
   <li>
     Escape closes only the topmost dialog. A dialog with <code>dismissible: false</code> ignores

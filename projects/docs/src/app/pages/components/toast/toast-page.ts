@@ -145,7 +145,7 @@ export class ToastPage {
       type: "'top' | 'bottom'",
       defaultValue: "'bottom'",
       description:
-        'The screen edge the stack sits against. The newest toast is always nearest the edge.',
+        'The screen edge the stack sits against. The newest toast is always nearest the edge. While a bottom sheet is open the stack sits at the top, whatever is set here.',
     },
     {
       name: 'align',

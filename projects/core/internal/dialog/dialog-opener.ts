@@ -10,6 +10,7 @@ import {
   inject,
 } from '@angular/core';
 import { CkOverlayHandle, CkOverlayHost, CkOverlayMode } from '@ckui/core/internal/overlay';
+import { isBelowTheFold } from './content-scroll';
 import { CK_DIALOG_CONTEXT, CkDialogContext } from './dialog-context';
 import { CK_DIALOG_SETUP, CkDialogContainer } from './dialog-container';
 import { CkDialogRef } from './dialog-ref';
@@ -188,7 +189,8 @@ export class CkDialogOpener {
 
   /**
    * The marked element, else the first tabbable one of the content (the close button comes last in
-   * the DOM, and the scrolling body itself is skipped), else the panel.
+   * the DOM, and the scrolling body itself is skipped), else the panel. An unmarked one that is out
+   * of view while the whole content scrolls gives way to the content itself.
    */
   private initialFocus(panel: HTMLElement): HTMLElement {
     const marked = Array.from(
@@ -204,6 +206,10 @@ export class CkDialogOpener {
       (candidate) =>
         !candidate.classList.contains('ck-dialog-body') && this.checker.isTabbable(candidate),
     );
+    // A long dialog opens at its start (APG): the content, a tab stop while it scrolls, takes focus.
+    if (content && first && isBelowTheFold(content, first)) {
+      return content;
+    }
     return first ?? panel;
   }
 }

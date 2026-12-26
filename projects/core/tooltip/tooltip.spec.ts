@@ -14,6 +14,7 @@ import {
   shown,
   wait,
 } from '../testing/tooltip-host';
+import { centreOf, touchDrag, touchEmulation } from '../testing/input';
 
 const BUTTON = (attributes = '') =>
   `<button ckButton aria-label="Rest timer" [ckTooltip]="text()" [ckTooltipPosition]="position()" [ckTooltipShowDelay]="delay()" [ckTooltipDisabled]="disabled()" ${attributes}>Rest</button>`;
@@ -366,6 +367,43 @@ describe('CkTooltip', () => {
       expect(document.activeElement).toBe(button(root, '#first'));
       expect(button(root, '#first').matches(':focus-visible')).toBe(false);
       expect(shown()).toHaveLength(0);
+    });
+
+    for (const [kind, ending] of [
+      ['mouse', 'pointerup'],
+      ['touch', 'pointercancel'],
+      ['pen', 'pointerup'],
+    ] as const) {
+      it(`shows for the next keyboard focus after a ${kind} press that gave no focus`, async () => {
+        const { fixture, root } = mount(`<button id="before">Before</button>` + TWO_BUTTONS);
+        await settle(fixture);
+        const host = button(root, '#first');
+        button(root, '#before').focus();
+        pointer(host, 'pointerdown', { pointerType: kind });
+        pointer(host, ending, { pointerType: kind });
+        await wait(10);
+        // Focus by script, as after closing something: no key was pressed in between.
+        host.focus({ focusVisible: true } as FocusOptions);
+        expect(shown()).toHaveLength(1);
+      });
+    }
+
+    it('does not show for a click or a tap on a text input', async () => {
+      const { fixture, root } = mount(`<input aria-label="Name" ckTooltip="Your name" />`);
+      root.style.padding = '120px';
+      await settle(fixture);
+      const input = root.querySelector('input')!;
+      await userEvent.click(input);
+      await wait(50);
+      expect(document.activeElement).toBe(input);
+      expect(shown()).toHaveLength(0);
+      input.blur();
+      await touchEmulation(true);
+      await touchDrag(centreOf(input), centreOf(input), 0);
+      await wait(100);
+      expect(document.activeElement).toBe(input);
+      expect(shown()).toHaveLength(0);
+      await touchEmulation(false);
     });
 
     it('hides on blur even when the pointer is resting on the bubble', async () => {

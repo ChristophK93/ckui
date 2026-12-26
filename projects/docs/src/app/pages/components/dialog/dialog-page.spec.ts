@@ -198,6 +198,7 @@ describe('DialogPage', () => {
         'CkDialog.closeAll()',
         'CkDialogRef.close(result?)',
         'CkDialogRef.closed',
+        'CkDialogRef.closing',
         'ck-dialog.open',
         ...config.map((name) => `ck-dialog.${name}`),
         'ck-dialog.closed',

@@ -36,3 +36,7 @@ export { anchoredPosition } from './anchored-position';
 export { tokenPixels } from './length-token';
 export { restoreOnFormReset } from './form-reset';
 export { textlessContent } from './textless';
+export type { CkFocusReturn } from './focus-return';
+export { focusStandIn, rememberFocusPlace, setFocusStandIn } from './focus-return';
+export { CkSheetState } from './sheet-state';
+export { createScrollTabStop } from './scroll-tab-stop';

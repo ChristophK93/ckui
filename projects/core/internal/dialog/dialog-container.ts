@@ -1,20 +1,26 @@
 import { CdkPortalOutlet, ComponentPortal, Portal, TemplatePortal } from '@angular/cdk/portal';
+import { isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   ComponentRef,
+  DestroyRef,
+  ElementRef,
   EmbeddedViewRef,
   InjectionToken,
   Injector,
+  PLATFORM_ID,
   TemplateRef,
   ViewContainerRef,
   ViewEncapsulation,
+  afterNextRender,
   inject,
 } from '@angular/core';
 import { ComponentType } from '@angular/cdk/portal';
 import { CK_LABELS } from '@ckui/core';
 import { CkButton } from '@ckui/core/button';
 import { CkIcon } from '@ckui/core/internal';
+import { watchContentScroll } from './content-scroll';
 import { CK_DIALOG_CONTEXT } from './dialog-context';
 import { CkDialogRef } from './dialog-ref';
 
@@ -76,6 +82,21 @@ export class CkDialogContainer {
       this.setup.content instanceof TemplateRef
         ? new TemplatePortal(this.setup.content, inject(ViewContainerRef), undefined, injector)
         : new ComponentPortal(this.setup.content, null, injector);
+
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const destroyRef = inject(DestroyRef);
+    if (isPlatformBrowser(inject(PLATFORM_ID))) {
+      // In the write phase: the initial focus, which follows in the same render, needs to know
+      // whether the content scrolls.
+      afterNextRender({
+        write: () => {
+          const content = host.querySelector<HTMLElement>(':scope > .ck-dialog__content');
+          if (content && !destroyRef.destroyed) {
+            destroyRef.onDestroy(watchContentScroll(host, content));
+          }
+        },
+      });
+    }
   }
 
   /** A component's host element has to be a flex column too, or its body could not scroll. */

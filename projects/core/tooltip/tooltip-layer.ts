@@ -144,7 +144,10 @@ export class CkTooltipLayer {
     }
     event.preventDefault();
     event.stopPropagation();
-    this.suspended = null;
-    this.active.hide();
+    // A held key that just closed something else does not take the tooltip that came back with it.
+    if (!event.repeat) {
+      this.suspended = null;
+      this.active.hide();
+    }
   };
 }

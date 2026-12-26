@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CkButton } from '@ckui/core/button';
 import { CkDialog } from '@ckui/core/dialog';
@@ -43,6 +43,10 @@ export class TooltipPage {
   protected readonly hint = signal('Starts after each set');
   protected readonly muted = signal(false);
 
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.dialog.closeAll());
+  }
+
   protected openSettings(): void {
     this.dialog.open(TimerSettings);
   }
@@ -59,7 +63,7 @@ export class TooltipPage {
     {
       name: 'ckTooltip',
       type: 'string | null | undefined',
-      defaultValue: 'required',
+      defaultValue: 'undefined',
       description:
         'The text. Plain text only: markup is shown as typed and nothing in the bubble can be focused or clicked. An empty, blank, null or undefined text shows nothing and wires nothing. The attribute goes on a focusable element; development builds warn about a host without an accessible name.',
     },
@@ -68,7 +72,7 @@ export class TooltipPage {
       type: "'above' | 'below' | 'start' | 'end'",
       defaultValue: "'above'",
       description:
-        'The preferred side. Without room there it flips to the opposite side, and it shifts along the other axis to stay a margin inside the viewport. start and end follow the text direction of the host.',
+        'The preferred side. Without room there it flips to the opposite side, and it shifts along the other axis to stay a margin inside the viewport. start and end follow the text direction of the host; without room on either side the bubble goes above or below, whichever has more.',
     },
     {
       name: 'ckTooltipShowDelay',

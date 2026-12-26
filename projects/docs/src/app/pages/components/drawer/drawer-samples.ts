@@ -16,7 +16,7 @@ import { CK_DRAWER_DATA, CK_DRAWER_IMPORTS, CkDrawer, CkDrawerRef } from '@ckui/
       }
     </ck-dialog-body>
     <ck-dialog-actions>
-      <button ckButton ckDialogClose>Cancel</button>
+      <button ckButton ckDialogInitialFocus ckDialogClose>Cancel</button>
     </ck-dialog-actions>
   \`,
 })
@@ -78,13 +78,13 @@ import { CK_DRAWER_IMPORTS, CkDrawer } from '@ckui/core/drawer';
 
 @Component({
   selector: 'app-calibration',
-  imports: [CK_DRAWER_IMPORTS],
+  imports: [CK_DRAWER_IMPORTS, CkButton],
   template: \`
     <h2 ckDialogTitle>Calibration</h2>
     <!-- only the body scrolls; the title and the actions stay in view -->
     <ck-dialog-body>Steps go here.</ck-dialog-body>
     <ck-dialog-actions>
-      <button ckDialogClose>Close</button>
+      <button ckButton ckDialogClose>Close</button>
     </ck-dialog-actions>
   \`,
 })

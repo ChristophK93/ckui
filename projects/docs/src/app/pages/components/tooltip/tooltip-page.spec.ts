@@ -266,6 +266,23 @@ describe('TooltipPage', () => {
       expect(document.querySelector('.ck-dialog-panel')).toBeNull();
     });
 
+    it('closes its dialog when the page is left', async () => {
+      await TestBed.configureTestingModule({
+        imports: [TooltipPage],
+        providers: [provideRouter([])],
+      }).compileComponents();
+      const fixture = TestBed.createComponent(TooltipPage);
+      document.body.appendChild(fixture.nativeElement);
+      await settle();
+      demoAfter(fixture.nativeElement, 'dialog')
+        .querySelector<HTMLButtonElement>('button')!
+        .click();
+      await settle();
+      expect(document.querySelector('.ck-dialog-panel')).not.toBeNull();
+      fixture.destroy();
+      await vi.waitFor(() => expect(document.querySelector('.ck-dialog-panel')).toBeNull());
+    });
+
     it('follows a text change, hides when muted and shows from outside', async () => {
       const element = await render();
       const [host, toggle, change, mute] = Array.from(

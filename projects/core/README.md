@@ -793,8 +793,13 @@ and painted above dialogs, so they stay clickable while a dialog is open.
 is `center` on a narrow screen and `end` otherwise unless you set it, `max` (default 3) is how many show at once
 (the rest queue), and `size` is the size of the action and dismiss buttons (default from `provideCkui`; `xl` is
 60px). The newest toast is always nearest the screen edge; safe-area insets are respected, and a narrow screen
-gets the full width minus a `1rem` gutter. A toast that holds focus when it closes hands focus to the next toast,
-else back to where it came from. Component tokens: `--ck-toast-bg` and `--ck-toast-fg` (neutral, success and
+gets the full width minus a `1rem` gutter. While a bottom sheet is open (dialog, drawer, select or menu) the stack
+sits at the top of the screen, so it never covers the buttons at the bottom of the sheet. Over a full-height sheet it
+can cover the title and the close button until it goes away: avoid toasts that stay over one (`duration: null`, or an
+action or the danger tone without a `duration`). `Escape` (when dismissible) and the sheet's own buttons still close
+it; the toast covers most of the drag handle. A long text scrolls inside its card, and a
+stack taller than the screen scrolls too. A toast that holds focus when it closes hands focus to the next toast,
+else back to where it came from, else to what follows that place in the page. Component tokens: `--ck-toast-bg` and `--ck-toast-fg` (neutral, success and
 warning), `--ck-toast-danger-bg` and `--ck-toast-danger-fg`, `--ck-toast-radius`, `--ck-toast-max-width` and
 `--ck-toast-shadow`.
 
@@ -825,7 +830,8 @@ const ref = inject(CkDialog).open<ConfirmDelete, void, 'keep' | 'delete'>(Confir
 const answer = await ref.closed; // undefined when dismissed
 ```
 
-`CkDialog.open(componentOrTemplate, config)` returns a `CkDialogRef` (`close(result?)`, `closed`); `closeAll()`
+`CkDialog.open(componentOrTemplate, config)` returns a `CkDialogRef` (`close(result?)`, `closed`, and `closing`,
+which resolves the moment the close starts); `closeAll()`
 closes everything. The content injects `CK_DIALOG_DATA` and `CkDialogRef`. Config: `data`, `role` (`dialog` or
 `alertdialog`), `width` (`sm`, `md`, `lg`: 24, 32 or 48rem), `dismissible` (Escape, backdrop and swipe; default
 `true`), `closeButton`, `mode` (`auto`, `modal`, `sheet`), `fullHeight`, `injector` and `ariaLabel`. A component dialog sees the providers of the app root; pass `injector: inject(Injector)` from the opener for route-level or component-level ones (`CK_DIALOG_DATA` and `CkDialogRef` are provided on top). `closed` resolves after
@@ -834,10 +840,19 @@ destroying the app resolve it with `undefined`.
 
 The same dialog can be declared in a template: `<ck-dialog [(open)]="open" (closed)="onClosed($event)">` with one
 `<ng-template>` inside, which is rendered only while the dialog is open. Building blocks: `ckDialogTitle` (names the
-dialog), `ckDialogDescription`, `ck-dialog-body` (the only part that scrolls), `ck-dialog-actions`,
+dialog), `ckDialogDescription`, `ck-dialog-body` (the part that scrolls), `ck-dialog-actions`,
 `ckDialogClose="result"` and `ckDialogInitialFocus`. Initial focus goes to the marked element, else the first
 tabbable one of the content (never the close button), else the panel. Focus is trapped, the page behind is inert and
-focus returns to the opener on close.
+focus returns to the opener on close; an opener that is gone or disabled hands it to what follows it in the page.
+On a very short screen or with large text, where title and actions would leave the body less than three lines, and
+for long content without a body, the whole content scrolls. A dialog or drawer whose first tabbable element is then
+further down, and not marked with `ckDialogInitialFocus`, opens at the top with the content focused.
+
+With `closeButton: false`, always put a visible button that closes in the content: a sheet could otherwise only be
+swiped away or tapped beside.
+
+Browser Back and Forward close every open dialog and drawer without a result, `dismissible: false` included, and
+so does a link to a `#fragment`. Navigation your app starts itself leaves them open: call `closeAll()` there.
 
 On a narrow screen with a coarse pointer (`mode: 'auto'`) the dialog is a bottom sheet as tall as its content, with a
 swipe handle, stacked full-width actions and the safe-area inset; `fullHeight` makes it as tall as the screen allows.
@@ -881,7 +896,7 @@ const device = await ref.closed; // undefined when dismissed
 A drawer is a modal panel that slides in from the side of the screen. On a tablet or desktop it is a full-height side
 panel; on a narrow screen with a coarse pointer it is the dialog's bottom sheet. It is written with the dialog's
 building blocks, which `CK_DRAWER_IMPORTS` re-exports: `ckDialogTitle` (names the drawer), `ckDialogDescription`,
-`ck-dialog-body` (the only part that scrolls), `ck-dialog-actions`, `ckDialogClose="result"` and
+`ck-dialog-body` (the part that scrolls), `ck-dialog-actions`, `ckDialogClose="result"` and
 `ckDialogInitialFocus`.
 
 `CkDrawer.open(componentOrTemplate, config)` returns a `CkDrawerRef` (`close(result?)`, `closed`, `closing`); it is
@@ -896,6 +911,9 @@ Escape, the backdrop, a swipe and destroying the app resolve it with `undefined`
 
 The same drawer can be declared in a template: `<ck-drawer [(open)]="open" side="end" (closed)="onClosed($event)">`
 with one `<ng-template>` inside, which is rendered only while the drawer is open.
+
+As for the dialog: with `closeButton: false` put a visible closing button in the content, and browser Back and
+Forward close open drawers, while navigation your app starts needs `closeAll()`.
 
 The drawer is modal like a dialog: `role="dialog"` (or `alertdialog`) with `aria-modal`, a focus trap, an inert page
 behind it, Escape and backdrop close when dismissible, and focus returns to the opener. A side panel has no swipe; a
@@ -928,7 +946,8 @@ import { CK_TOOLTIP_IMPORTS } from '@ckui/core/tooltip';
 `CK_TOOLTIP_IMPORTS` is `[CkTooltip]`. The text is plain text only (no markup, nothing to click in the bubble) and goes on a
 focusable element; an empty, blank, `null` or `undefined` text shows and wires nothing. Inputs: `ckTooltipPosition`
 (`'above'` by default, `'below'`, `'start'`, `'end'`; the side flips to the opposite one without room and shifts to stay a
-margin inside the viewport, and `start` / `end` follow `dir`), `ckTooltipShowDelay` (500 ms) and `ckTooltipDisabled`. With
+margin inside the viewport; `start` / `end` follow `dir`, and without room on either side the bubble goes above or
+below), `ckTooltipShowDelay` (500 ms) and `ckTooltipDisabled`. With
 `#tip="ckTooltip"` you get `show()`, `hide()` and the `isVisible` signal. The bubble is a native popover (`popover="manual"`)
 in the top layer, so it also shows above a dialog, drawer or menu, and it needs no overlay code: it sits in one
 `.ck-tooltip-layer` element on `body`, marked `data-ck-inert-exempt`.

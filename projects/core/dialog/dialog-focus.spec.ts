@@ -213,6 +213,26 @@ describe('CkDialog focus', () => {
       expect(document.activeElement).toBe(document.body);
     });
 
+    it('goes to the next element of the page when the opener is disabled when it closes', async () => {
+      const next = document.createElement('button');
+      opener.after(next);
+      const ref = await open(Plain);
+      opener.disabled = true;
+      ref.close();
+      await ref.closed;
+      expect(document.activeElement).toBe(next);
+    });
+
+    it('goes to the next element of the page when the opener is gone', async () => {
+      const next = document.createElement('button');
+      opener.after(next);
+      const ref = await open(Plain);
+      opener.remove();
+      ref.close();
+      await ref.closed;
+      expect(document.activeElement).toBe(next);
+    });
+
     it('gives focus back to the first dialog when a dialog on top of it closes', async () => {
       const outer = await open(OpensAnother);
       const outerButton = inPanel<HTMLButtonElement>('.inner-opener');

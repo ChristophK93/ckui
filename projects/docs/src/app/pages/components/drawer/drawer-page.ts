@@ -75,7 +75,8 @@ const CONFIG_ROWS = (on: string): OptionRow[] => {
       on,
       type: 'boolean',
       defaultValue: 'true',
-      description: 'Shows the close button at the inline end of the title row.',
+      description:
+        'Shows the close button at the inline end of the title row. With false, always put a visible button that closes in the content: a sheet could otherwise only be swiped away or tapped beside.',
     },
     {
       name: 'fullHeight',
@@ -148,7 +149,7 @@ export class DrawerPage {
       type: '() => void',
       defaultValue: '',
       description:
-        'Closes every open drawer, as if each ref had been closed without a result. Dialogs stay open.',
+        'Closes every open drawer, as if each ref had been closed without a result. Dialogs stay open. Call it when your app navigates on its own and a drawer must not stay.',
     },
     {
       name: 'close(result?)',

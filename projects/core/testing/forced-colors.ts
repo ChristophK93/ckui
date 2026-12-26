@@ -41,6 +41,22 @@ function dominantColor(image: HTMLImageElement, area: DOMRect, scale: number): s
 }
 
 /**
+ * The colour painted on the two pixels inside an element's inline-start edge, where an inset focus
+ * ring sits, and the colour a little further in.
+ */
+export async function paintedRing(element: Element): Promise<[ring: string, surface: string]> {
+  const box = element.getBoundingClientRect();
+  const shot = await page.screenshot({ element, save: false });
+  const image = new Image();
+  image.src = `data:image/png;base64,${shot}`;
+  await image.decode();
+  const scale = image.width / box.width;
+  const strip = (left: number): string =>
+    dominantColor(image, new DOMRect(left, box.height / 4, 2, box.height / 2), scale);
+  return [strip(0), strip(5)];
+}
+
+/**
  * The colours really painted behind an element's text and on the row around it. They differ when a
  * backplate sits behind the text. Compared with each other, not with a computed system colour, which
  * a platform may paint differently.

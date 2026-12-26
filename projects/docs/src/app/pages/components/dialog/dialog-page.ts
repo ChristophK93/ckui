@@ -59,7 +59,8 @@ const CONFIG_ROWS = (on: string): OptionRow[] => {
       on,
       type: 'boolean',
       defaultValue: 'true',
-      description: 'Shows the close button at the inline end of the title row.',
+      description:
+        'Shows the close button at the inline end of the title row. With false, always put a visible button that closes in the content: a sheet could otherwise only be swiped away or tapped beside.',
     },
     {
       name: 'mode',
@@ -141,7 +142,8 @@ export class DialogPage {
       on: 'CkDialog',
       type: '() => void',
       defaultValue: '',
-      description: 'Closes every open dialog, as if each ref had been closed without a result.',
+      description:
+        'Closes every open dialog, as if each ref had been closed without a result. Call it when your app navigates on its own and a dialog must not stay.',
     },
     {
       name: 'close(result?)',
@@ -150,6 +152,14 @@ export class DialogPage {
       defaultValue: '',
       description:
         'Closes the dialog. Only the first call counts; later ones do nothing, whatever result they carry.',
+    },
+    {
+      name: 'closing',
+      on: 'CkDialogRef',
+      type: 'Promise<void>',
+      defaultValue: '',
+      description:
+        'Resolves once, the moment the dialog starts to close (before the leave animation), whatever the cause. closed follows when it has left the screen.',
     },
     {
       name: 'closed',
