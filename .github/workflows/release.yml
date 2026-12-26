@@ -24,8 +24,8 @@ jobs:
           cache: npm
           registry-url: https://registry.npmjs.org
       - run: npm ci
-      # Publish only a real version that is not on npm yet. Without a publish script the action
-      # only maintains the version pull request.
+      # Publish only a real version that is not on npm yet. Versions are set by hand with
+      # `npm run version-packages`, so pending changesets alone do nothing here.
       - id: publishable
         run: |
           version=$(node -p "require('./projects/core/package.json').version")
@@ -42,9 +42,10 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
       # Publishing uses npm trusted publishing (OIDC), no NPM_TOKEN secret. Trusted publishing
       # must be configured for @ckui/core on npmjs.com after the first manual publish.
-      - uses: changesets/action@v2.2.0
+      - if: steps.publishable.outputs.publish == 'true'
+        uses: changesets/action@v2.2.0
         with:
           version-script: npm run version-packages
-          publish-script: ${{ steps.publishable.outputs.publish == 'true' && 'npm run release' || '' }}
+          publish-script: npm run release
         env:
           NPM_DIST_TAG: ${{ steps.publishable.outputs.tag }}
